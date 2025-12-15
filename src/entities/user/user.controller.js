@@ -1,5 +1,5 @@
 import { generateResponse } from "../../lib/responseFormate.js";
-import { 
+import {
   getAllUsers,
   getAllAdmins,
   getAllSellers,
@@ -9,18 +9,15 @@ import {
   createAvatarProfile,
   updateAvatarProfile,
   deleteAvatarProfile,
-
   createMultipleAvatar,
   updateMultipleAvatar,
   deleteMultipleAvatar,
-  
   createUserPDF,
   updateUserPDF,
   deleteUserPDF,
   adminGetUserById,
   adminUpdateUser,
   adminDeleteUser
-
 } from "./user.service.js";
 
 
@@ -72,12 +69,15 @@ export const getUserProfileController = async (req, res) => {
 export const updateUserProfileController = async (req, res) => {
   try {
     const userId = req.user._id;
-    const updatedUser = await updateUser({ id: userId, ...req.body });
+    const updatedUser = await updateUser({ id: userId, ...req.body, files: req.files });
     generateResponse(res, 200, true, "User profile updated successfully", updatedUser);
   } catch (error) {
-    generateResponse(res, 500, false, "Failed to update profile", null);
+    console.error(error);
+    generateResponse(res, 500, false, "Failed to update profile", error.message);
   }
 };
+
+
 
 
 export const deleteOwnAccountController = async (req, res) => {
