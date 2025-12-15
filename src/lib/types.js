@@ -1,8 +1,8 @@
-const RoleType = Object.freeze({
-  USER: 'USER',
-  DRIVER:  'DRIVER',
-  ADMIN: 'ADMIN'
-});
+const RoleType = {
+  USER: "USER",
+  ADMIN: "ADMIN",
+  DRIVER: "DRIVER",
+};
 
 export default RoleType;
 

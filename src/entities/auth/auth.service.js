@@ -3,78 +3,76 @@ import jwt from 'jsonwebtoken';
 import { refreshTokenSecrete, emailExpires } from '../../core/config/config.js';
 import sendEmail from '../../lib/sendEmail.js';
 import verificationCodeTemplate from '../../lib/emailTemplates.js';
+import RoleType from '../../lib/types.js';
 
-
-export const registerUserService = async ({
-  name,
-  email,
-  password
-}) => {
+// USER Register
+export const registerUserService = async ({ firstName, lastName, email, password, phone, pickupAddress }) => {
   const existingUser = await User.findOne({ email });
   if (existingUser) throw new Error('User already registered.');
 
-  const newUser = new User({
-    name,
-    email,
-    password,
-  });
-
+  const newUser = new User({ firstName, lastName, email, password, phone, pickupAddress });
   const user = await newUser.save();
 
-  const { _id, role, profileImage } = user;
-  return { _id, name, email, role,  profileImage };
+  const { _id, role, profileImage, drivingLicense } = user;
+  return { _id, firstName, lastName, email, phone, pickupAddress, role, profileImage, drivingLicense };
+};
+
+// DRIVER Register
+export const registerDriverService = async ({ firstName, lastName, email, password, phone, pickupAddress }) => {
+  const existingUser = await User.findOne({ email });
+  if (existingUser) throw new Error('User already registered.');
+
+  const newDriver = new User({ firstName, lastName, email, password, phone, pickupAddress, role: RoleType.DRIVER });
+  const driver = await newDriver.save();
+
+  const { _id, role, profileImage, drivingLicense } = driver;
+  return { _id, firstName, lastName, email, phone, pickupAddress, role, profileImage, drivingLicense };
 };
 
 
 export const loginUserService = async ({ email, password }) => {
   if (!email || !password) throw new Error('Email and password are required');
 
-  const user = await User.findOne({ email }).select("_id firstName lastName email role profileImage");
-
+  const user = await User.findOne({ email }).select('_id firstName lastName email role profileImage drivingLicense');
   if (!user) throw new Error('User not found');
 
   const isMatch = await user.comparePassword(user._id, password);
   if (!isMatch) throw new Error('Invalid password');
 
   const payload = { _id: user._id, role: user.role };
-
-  const data = {
-    user,
-    accessToken: user.generateAccessToken(payload)
-  };
+  const data = { user, accessToken: user.generateAccessToken(payload) };
 
   user.refreshToken = user.generateRefreshToken(payload);
   await user.save({ validateBeforeSave: false });
 
-  return data
+  return data;
 };
 
+// (rest of the file stays as in your current version)
 
 export const refreshAccessTokenService = async (refreshToken) => {
   if (!refreshToken) throw new Error('No refresh token provided');
 
   const user = await User.findOne({ refreshToken });
-
   if (!user) throw new Error('Invalid refresh token');
 
-  const decoded = jwt.verify(refreshToken, refreshTokenSecrete)
+  const decoded = jwt.verify(refreshToken, refreshTokenSecrete);
 
-  if (!decoded || decoded._id !== user._id.toString()) throw new Error('Invalid refresh token')
+  if (!decoded || decoded._id !== user._id.toString()) throw new Error('Invalid refresh token');
 
-  const payload = { _id: user._id , role: user.role }
+  const payload = { _id: user._id, role: user.role };
 
   const accessToken = user.generateAccessToken(payload);
   const newRefreshToken = user.generateRefreshToken(payload);
 
   user.refreshToken = newRefreshToken;
-  await user.save({ validateBeforeSave: false })
+  await user.save({ validateBeforeSave: false });
 
   return {
     accessToken,
-    refreshToken: newRefreshToken
-  }
+    refreshToken: newRefreshToken,
+  };
 };
-
 
 export const forgetPasswordService = async (email) => {
   if (!email) throw new Error('Email is required');
@@ -101,7 +99,6 @@ export const forgetPasswordService = async (email) => {
   return;
 };
 
-
 export const verifyCodeService = async ({ email, otp }) => {
   if (!email || !otp) throw new Error('Email and otp are required');
 
@@ -120,17 +117,15 @@ export const verifyCodeService = async ({ email, otp }) => {
   user.otp = null;
   user.otpExpires = null;
   user.otpVerified = true;
-  user.resetExpires = new Date(Date.now() + 15 * 60 * 1000); 
+  user.resetExpires = new Date(Date.now() + 15 * 60 * 1000);
 
   await user.save({ validateBeforeSave: false });
 
   return;
 };
 
-
 export const resetPasswordService = async ({ email, newPassword }) => {
-  if (!email || !newPassword)
-    throw new Error('Email and new password are required');
+  if (!email || !newPassword) throw new Error('Email and new password are required');
 
   const user = await User.findOne({ email });
   if (!user) throw new Error('Invalid email');
@@ -152,9 +147,9 @@ export const resetPasswordService = async ({ email, newPassword }) => {
   return;
 };
 
-
 export const changePasswordService = async ({ userId, oldPassword, newPassword }) => {
-  if (!userId || !oldPassword || !newPassword) throw new Error('User id, old password and new password are required');
+  if (!userId || !oldPassword || !newPassword)
+    throw new Error('User id, old password and new password are required');
 
   const user = await User.findById(userId);
   if (!user) throw new Error('User not found');

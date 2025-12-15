@@ -24,8 +24,9 @@ router.get("/all-admins", verifyToken, adminMiddleware,  getAllAdminsController)
 router.get("/all-sellers", verifyToken, adminMiddleware, getAllSelleresController);
 
 // user
+// user
 router.get("/me", verifyToken, getUserProfileController);
-router.put("/me", verifyToken, updateUserProfileController);
+router.put("/me",verifyToken,multerUpload([{ name: "drivingLicense", maxCount: 1 }]),updateUserProfileController);
 router.delete("/me", verifyToken, deleteOwnAccountController);
 
 // avatar
