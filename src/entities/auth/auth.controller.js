@@ -12,6 +12,7 @@ import {
   changePasswordService,
 } from './auth.service.js';
 
+
 export const registerUser = async (req, res, next) => {
   const { firstName, lastName, email, password, phone, pickupAddress } = req.body;
   try {
@@ -25,6 +26,7 @@ export const registerUser = async (req, res, next) => {
   }
 };
 
+
 export const registerDriver = async (req, res, next) => {
   const { firstName, lastName, email, password, phone, pickupAddress } = req.body;
   try {
@@ -37,7 +39,6 @@ export const registerDriver = async (req, res, next) => {
     return next(error);
   }
 };
-
 
 
 export const loginUser = async (req, res, next) => {
