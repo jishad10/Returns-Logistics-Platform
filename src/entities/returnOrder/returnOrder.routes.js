@@ -1,0 +1,29 @@
+import express from "express";
+import { verifyToken, userMiddleware } from "../../core/middlewares/authMiddleware.js";
+import { multerUpload } from "../../core/middlewares/multer.js";
+import {
+  createReturnOrder,
+  getMyReturnOrders,
+  getMyReturnOrderById,
+  updateMyReturnOrder,
+} from "./returnOrder.controller.js";
+
+const router = express.Router();
+
+// ✅ up to 10 packages, up to 6 images each (one request)
+const barcodeFields = Array.from({ length: 10 }).map((_, i) => ({
+  name: `barcode_${i}`,
+  maxCount: 6,
+}));
+
+// CREATE
+router.post("/", verifyToken, userMiddleware, multerUpload(barcodeFields), createReturnOrder);
+
+// LIST + DETAILS
+router.get("/", verifyToken, userMiddleware, getMyReturnOrders);
+router.get("/:id", verifyToken, userMiddleware, getMyReturnOrderById);
+
+// ✅ UPDATE: accept multipart + files too (while pending)
+router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), updateMyReturnOrder);
+
+export default router;
