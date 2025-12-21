@@ -9,377 +9,280 @@ const sanitizeName = (user) => {
   return base.toLowerCase().replace(/\s+/g, '-').replace(/[?&=]/g, '');
 };
 
-// Get all users
+/* ===================== USERS / ADMINS ===================== */
+
 export const getAllUsers = async ({ page = 1, limit = 10, search, date }) => {
   const filter = createFilter(search, date);
   filter.role = RoleType.USER;
+
   const totalUsers = await User.countDocuments(filter);
   const users = await User.find(filter)
-    .select(
-      '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-    )
+    .select('-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires')
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
     .limit(limit);
-  const paginationInfo = createPaginationInfo(page, limit, totalUsers);
-  return { users, paginationInfo };
+
+  return {
+    users,
+    paginationInfo: createPaginationInfo(page, limit, totalUsers)
+  };
 };
 
-// Get all admins
 export const getAllAdmins = async ({ page = 1, limit = 10, search, date }) => {
   const filter = createFilter(search, date);
-  const totalAdmins = await User.countDocuments({
-    ...filter,
-    role: RoleType.ADMIN
-  });
-  const admins = await User.find({ ...filter, role: RoleType.ADMIN })
-    .select(
-      '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-    )
+  filter.role = RoleType.ADMIN;
+
+  const totalAdmins = await User.countDocuments(filter);
+  const admins = await User.find(filter)
+    .select('-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires')
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
     .limit(limit);
-  const paginationInfo = createPaginationInfo(page, limit, totalAdmins);
-  return { admins, paginationInfo };
+
+  return {
+    admins,
+    paginationInfo: createPaginationInfo(page, limit, totalAdmins)
+  };
 };
 
-// Get all drivers (was sellers)
+/* ===================== DRIVERS ===================== */
+
 export const getAllSellers = async ({ page = 1, limit = 10, search, date }) => {
   const filter = createFilter(search, date);
-  const totalDrivers = await User.countDocuments({
-    ...filter,
-    role: RoleType.DRIVER
-  });
-  const sellers = await User.find({ ...filter, role: RoleType.DRIVER })
-    .select(
-      '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-    )
+  filter.role = RoleType.DRIVER;
+
+  const totalDrivers = await User.countDocuments(filter);
+  const sellers = await User.find(filter)
+    .select('-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires')
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
     .limit(limit);
-  const paginationInfo = createPaginationInfo(page, limit, totalDrivers);
-  return { sellers, paginationInfo };
+
+  return {
+    sellers,
+    paginationInfo: createPaginationInfo(page, limit, totalDrivers)
+  };
 };
 
-// Get user by ID
+/* ===== DRIVER REQUEST MANAGEMENT (ADMIN) ===== */
+
+export const getDriverRequests = async ({
+  page = 1,
+  limit = 10,
+  search,
+  date,
+  status = 'PENDING'
+}) => {
+  const filter = createFilter(search, date);
+  filter.role = RoleType.DRIVER;
+  if (status) filter.driverRequestStatus = status;
+
+  const total = await User.countDocuments(filter);
+  const drivers = await User.find(filter)
+    .select('-password -__v')
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * limit)
+    .limit(limit);
+
+  return {
+    drivers,
+    paginationInfo: createPaginationInfo(page, limit, total)
+  };
+};
+
+export const approveDriver = async ({ driverId, adminId }) => {
+  const driver = await User.findById(driverId);
+  if (!driver) throw new Error('User not found');
+  if (driver.role !== RoleType.DRIVER) throw new Error('Not a driver');
+
+  driver.driverRequestStatus = 'APPROVED';
+  driver.driverApprovedAt = new Date();
+  driver.driverApprovedBy = adminId;
+
+  driver.driverRejectedAt = null;
+  driver.driverRejectedBy = null;
+  driver.driverRejectionReason = '';
+
+  await driver.save({ validateBeforeSave: false });
+  return driver;
+};
+
+export const rejectDriver = async ({ driverId, adminId, reason = '' }) => {
+  const driver = await User.findById(driverId);
+  if (!driver) throw new Error('User not found');
+  if (driver.role !== RoleType.DRIVER) throw new Error('Not a driver');
+
+  driver.driverRequestStatus = 'REJECTED';
+  driver.driverRejectedAt = new Date();
+  driver.driverRejectedBy = adminId;
+  driver.driverRejectionReason = reason;
+
+  await driver.save({ validateBeforeSave: false });
+  return driver;
+};
+
+/* ===================== PROFILE ===================== */
+
 export const getUserById = async (userId) => {
-  const user = await User.findById(userId).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
+  const user = await User.findById(userId).select('-password -__v');
   if (!user) throw new Error('User not found');
   return user;
 };
 
-// Update user (handles drivingLicense upload)
 export const updateUser = async ({ id, files = {}, ...updateData }) => {
   const userFound = await User.findById(id);
   if (!userFound) throw new Error('User not found');
 
-  if (files.drivingLicense && files.drivingLicense[0]) {
+  if (files.drivingLicense?.[0]) {
     const licenseFile = files.drivingLicense[0];
     try {
-      const publicIdBase = `${userFound._id}-driving-license`;
       const uploadRes = await cloudinaryUpload(
         licenseFile.path,
-        publicIdBase,
+        `${userFound._id}-driving-license`,
         'driving-license'
       );
-      if (uploadRes === 'file upload failed' || !uploadRes.url) {
-        throw new Error('File upload failed');
-      }
+      if (!uploadRes?.url) throw new Error('File upload failed');
       updateData.drivingLicense = uploadRes.url;
     } finally {
       fs.unlink(licenseFile.path, () => {});
     }
   }
 
-  const updatedUser = await User.findByIdAndUpdate(id, updateData, {
+  return await User.findByIdAndUpdate(id, updateData, {
     new: true,
     runValidators: true
-  }).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-
-  if (!updatedUser) throw new Error('User not found');
-  return updatedUser;
+  }).select('-password -__v');
 };
 
-// Delete user
 export const deleteUser = async (userId) => {
-  const deletedUser = await User.findByIdAndDelete(userId);
-  if (!deletedUser) throw new Error('User not found');
+  const deleted = await User.findByIdAndDelete(userId);
+  if (!deleted) throw new Error('User not found');
   return true;
 };
 
-// Admin get user
-export const adminGetUserById = async (userId) => {
-  const user = await User.findById(userId).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
+/* ===================== ADMIN ===================== */
+
+export const adminGetUserById = async (id) => {
+  const user = await User.findById(id).select('-password -__v');
   if (!user) throw new Error('User not found');
   return user;
 };
 
-// Admin update user
-export const adminUpdateUser = async ({ id, ...updateData }) => {
-  const updatedUser = await User.findByIdAndUpdate(id, updateData, {
+export const adminUpdateUser = async ({ id, ...data }) => {
+  const user = await User.findByIdAndUpdate(id, data, {
     new: true,
     runValidators: true
-  }).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  if (!updatedUser) throw new Error('User not found');
-  return updatedUser;
+  }).select('-password -__v');
+
+  if (!user) throw new Error('User not found');
+  return user;
 };
 
-// Admin delete user
-export const adminDeleteUser = async (userId) => {
-  const deletedUser = await User.findByIdAndDelete(userId);
-  if (!deletedUser) throw new Error('User not found');
+export const adminDeleteUser = async (id) => {
+  const user = await User.findByIdAndDelete(id);
+  if (!user) throw new Error('User not found');
   return true;
 };
 
-// Upload avatar
+/* ===================== AVATAR ===================== */
+
 export const createAvatarProfile = async (id, files) => {
-  const userFound = await User.findById({ _id: id });
-  if (!userFound) throw new Error('User not found');
-  const profileImage = files.profileImage[0];
-  const sanitizedTitle = `${userFound._id}-${Date.now()}`;
-  let cloudinaryResult;
-  try {
-    cloudinaryResult = await cloudinaryUpload(
-      profileImage.path,
-      sanitizedTitle,
-      'user-profile'
-    );
-    if (!cloudinaryResult?.url) throw new Error('Cloudinary upload failed');
-    const updatedUser = await User.findByIdAndUpdate(
-      id,
-      { profileImage: cloudinaryResult.url },
-      { new: true }
-    ).select(
-      '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-    );
-    return updatedUser;
-  } catch (error) {
-    console.error('Error in createAvatarProfile:', error);
-    throw error;
-  } finally {
-    fs.unlink(profileImage.path, () => {});
-  }
+  const user = await User.findById(id);
+  if (!user) throw new Error('User not found');
+
+  const img = files.profileImage[0];
+  const upload = await cloudinaryUpload(img.path, `${id}-${Date.now()}`, 'user-profile');
+  fs.unlink(img.path, () => {});
+
+  return await User.findByIdAndUpdate(
+    id,
+    { profileImage: upload.url },
+    { new: true }
+  ).select('-password -__v');
 };
 
-// Update avatar profile
-export const updateAvatarProfile = async (id, files) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (!files || !files.profileImage || files.profileImage.length === 0) {
-    throw new Error('Profile image is required');
-  }
-  const profileImage = files.profileImage[0];
-  if (userFound.profileImage) {
-    const publicId = userFound.profileImage.split('/').pop().split('.')[0];
-    await cloudinary.uploader.destroy(publicId);
-  }
-  const sanitizedTitle = sanitizeName(userFound) || 'user';
-  const imgUrl = await cloudinaryUpload(
-    profileImage.path,
-    sanitizedTitle,
-    'user-profile'
-  );
-  if (imgUrl === 'file upload failed') throw new Error('File upload failed');
-  const updatedUser = await User.findByIdAndUpdate(
-    id,
-    { profileImage: imgUrl.url },
-    { new: true }
-  ).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  return updatedUser;
-};
+export const updateAvatarProfile = createAvatarProfile;
 
 export const deleteAvatarProfile = async (id) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (!userFound.profileImage) throw new Error('No profile image to delete');
+  const user = await User.findById(id);
+  if (!user?.profileImage) throw new Error('No profile image');
 
-  try {
-    const imageUrl = userFound.profileImage;
-    const publicId = imageUrl.split('/').slice(-2).join('/').split('.')[0];
-    const cloudinaryResult = await cloudinary.uploader.destroy(publicId);
-    if (cloudinaryResult.result !== 'ok') {
-      throw new Error(`Cloudinary deletion failed: ${cloudinaryResult.result}`);
-    }
+  const publicId = user.profileImage.split('/').pop().split('.')[0];
+  await cloudinary.uploader.destroy(publicId);
 
-    const updatedUser = await User.findByIdAndUpdate(
-      id,
-      { profileImage: '' },
-      { new: true }
-    ).select(
-      '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-    );
-
-    return updatedUser;
-  } catch (error) {
-    console.error('Error in deleteAvatarProfile:', error);
-    throw error;
-  }
+  return await User.findByIdAndUpdate(
+    id,
+    { profileImage: '' },
+    { new: true }
+  ).select('-password -__v');
 };
+
+/* ===================== MULTIPLE AVATAR ===================== */
 
 export const createMultipleAvatar = async (id, files) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (
-    !files ||
-    !files.multiProfileImage ||
-    files.multiProfileImage.length === 0
-  ) {
-    throw new Error('Profile images are required');
-  }
-  const base = sanitizeName(userFound) || 'user';
-  const imageUrls = await Promise.all(
-    files.multiProfileImage.map(async (image, index) => {
-      const sanitizedTitle = `${base}-${index}`;
-      const imgUrl = await cloudinaryUpload(
-        image.path,
-        sanitizedTitle,
-        'user-profile'
-      );
-      if (imgUrl === 'file upload failed')
-        throw new Error('File upload failed');
-      return imgUrl.url;
+  const user = await User.findById(id);
+  if (!user) throw new Error('User not found');
+
+  const urls = await Promise.all(
+    files.multiProfileImage.map(async (img, i) => {
+      const res = await cloudinaryUpload(img.path, `${id}-${i}`, 'user-profile');
+      fs.unlink(img.path, () => {});
+      return res.url;
     })
   );
-  const updatedUser = await User.findByIdAndUpdate(
+
+  return await User.findByIdAndUpdate(
     id,
-    { multiProfileImage: imageUrls },
+    { multiProfileImage: urls },
     { new: true }
-  ).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  return updatedUser;
+  ).select('-password -__v');
 };
 
-export const updateMultipleAvatar = async (id, files) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (
-    !files ||
-    !files.multiProfileImage ||
-    files.multiProfileImage.length === 0
-  ) {
-    throw new Error('Profile images are required');
-  }
-  const base = sanitizeName(userFound) || 'user';
-  const imageUrls = await Promise.all(
-    files.multiProfileImage.map(async (image, index) => {
-      const sanitizedTitle = `${base}-${index}`;
-      const imgUrl = await cloudinaryUpload(
-        image.path,
-        sanitizedTitle,
-        'user-profile'
-      );
-      if (imgUrl === 'file upload failed')
-        throw new Error('File upload failed');
-      return imgUrl.url;
-    })
-  );
-  const updatedUser = await User.findByIdAndUpdate(
-    id,
-    { multiProfileImage: imageUrls },
-    { new: true }
-  ).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  return updatedUser;
-};
+export const updateMultipleAvatar = createMultipleAvatar;
 
 export const deleteMultipleAvatar = async (id) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (
-    !userFound.multiProfileImage ||
-    userFound.multiProfileImage.length === 0
-  ) {
-    throw new Error('No profile images to delete');
-  }
-  const publicIds = userFound.multiProfileImage.map(
-    (image) => image.split('/').pop().split('.')[0]
-  );
+  const user = await User.findById(id);
+  if (!user.multiProfileImage.length) throw new Error('No images');
+
   await Promise.all(
-    publicIds.map((publicId) => cloudinary.uploader.destroy(publicId))
+    user.multiProfileImage.map(img =>
+      cloudinary.uploader.destroy(img.split('/').pop().split('.')[0])
+    )
   );
-  const updatedUser = await User.findByIdAndUpdate(
+
+  return await User.findByIdAndUpdate(
     id,
     { multiProfileImage: [] },
     { new: true }
-  ).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  return updatedUser;
+  ).select('-password -__v');
 };
 
-// Upload user PDF
+/* ===================== PDF ===================== */
+
 export const createUserPDF = async (id, files) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (!files || !files.userPDF || files.userPDF.length === 0) {
-    throw new Error('PDF file is required');
-  }
-  const userPDF = files.userPDF[0];
-  const sanitizedTitle = sanitizeName(userFound) || 'user';
-  const pdfUrl = await cloudinaryUpload(
-    userPDF.path,
-    sanitizedTitle,
-    'user-pdf'
-  );
-  if (pdfUrl === 'file upload failed') throw new Error('File upload failed');
-  const updatedUser = await User.findByIdAndUpdate(
+  const file = files.userPDF[0];
+  const upload = await cloudinaryUpload(file.path, id, 'user-pdf');
+  fs.unlink(file.path, () => {});
+
+  return await User.findByIdAndUpdate(
     id,
-    { pdfFile: pdfUrl.url },
+    { pdfFile: upload.url },
     { new: true }
-  ).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  return updatedUser;
+  ).select('-password -__v');
 };
 
-export const updateUserPDF = async (id, files) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (!files || !files.userPDF || files.userPDF.length === 0) {
-    throw new Error('PDF file is required');
-  }
-  const userPDF = files.userPDF[0];
-  const sanitizedTitle = sanitizeName(userFound) || 'user';
-  const pdfUrl = await cloudinaryUpload(
-    userPDF.path,
-    sanitizedTitle,
-    'user-pdf'
-  );
-  if (pdfUrl === 'file upload failed') throw new Error('File upload failed');
-  const updatedUser = await User.findByIdAndUpdate(
-    id,
-    { pdfFile: pdfUrl.url },
-    { new: true }
-  ).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  return updatedUser;
-};
+export const updateUserPDF = createUserPDF;
 
 export const deleteUserPDF = async (id) => {
-  const userFound = await User.findById(id);
-  if (!userFound) throw new Error('User not found');
-  if (!userFound.pdfFile) throw new Error('No PDF file to delete');
-  const publicId = userFound.pdfFile.split('/').pop().split('.')[0];
+  const user = await User.findById(id);
+  if (!user.pdfFile) throw new Error('No PDF');
+
+  const publicId = user.pdfFile.split('/').pop().split('.')[0];
   await cloudinary.uploader.destroy(publicId);
-  const updatedUser = await User.findByIdAndUpdate(
+
+  return await User.findByIdAndUpdate(
     id,
     { pdfFile: null },
     { new: true }
-  ).select(
-    '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
-  );
-  return updatedUser;
+  ).select('-password -__v');
 };
