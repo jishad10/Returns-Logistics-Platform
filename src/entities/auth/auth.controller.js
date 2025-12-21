@@ -28,13 +28,37 @@ export const registerUser = async (req, res, next) => {
 
 
 export const registerDriver = async (req, res, next) => {
-  const { firstName, lastName, email, password, phone, pickupAddress } = req.body;
+  const {
+    firstName,
+    lastName,
+    email,
+    password,
+    phone,
+    pickupAddress,
+    location
+  } = req.body;
+
   try {
-    const data = await registerDriverService({ firstName, lastName, email, password, phone, pickupAddress });
-    return generateResponse(res, 201, true, 'Driver registered successfully!', data);
+    const data = await registerDriverService({
+      firstName,
+      lastName,
+      email,
+      password,
+      phone,
+      pickupAddress,
+      location
+    });
+
+    return generateResponse(
+      res,
+      201,
+      true,
+      "Driver registered successfully!",
+      data
+    );
   } catch (error) {
-    if (error.message === 'User already registered.') {
-      return generateResponse(res, 400, false, 'User already registered', null);
+    if (error.message === "User already registered.") {
+      return generateResponse(res, 400, false, "User already registered", null);
     }
     return next(error);
   }

@@ -1,8 +1,9 @@
 import RoleType from '../../lib/types.js';
-import mongoose from 'mongoose';
+import mongoose, { Schema } from 'mongoose';
 import jwt from "jsonwebtoken";
 import bcrypt from 'bcrypt';
 import { accessTokenExpires, accessTokenSecrete, refreshTokenExpires, refreshTokenSecrete } from '../../core/config/config.js';
+
 
 const AddressSchema = new mongoose.Schema({
   country: { type: String, default: '' },
@@ -11,6 +12,39 @@ const AddressSchema = new mongoose.Schema({
   postalCode: { type: String, default: '' },
   taxId: { type: String, default: '' }
 }, { _id: false });
+
+
+const geoPointSchema = new Schema(
+  {
+    type: {
+      type: String,
+      enum: ["Point"],
+      default: "Point",
+      required: true
+    },
+    coordinates: {
+      type: [Number], // [lng, lat]
+      required: true
+    }
+  },
+  { _id: false }
+);
+
+
+const locationSchema = new Schema(
+  {
+    address: { type: String, required: true },
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true },
+    location: {
+      type: geoPointSchema,
+      required: true
+    },
+    radius: { type: Number, default: 200 } // meters (optional)
+  },
+  { _id: false }
+);
+
 
 const UserSchema = new mongoose.Schema(
   {
@@ -31,6 +65,10 @@ const UserSchema = new mongoose.Schema(
     multiProfileImage: { type: [String], default: [] },
     pdfFile: { type: String, default: '' },
     drivingLicense: { type: String, default: '' },
+    location: {
+      type: locationSchema,
+      default: null
+    },
     otp: { type: String, default: null },
     otpExpires: { type: Date, default: null },
     otpVerified: { type: Boolean, default: false },
@@ -69,6 +107,8 @@ UserSchema.methods.generateAccessToken = function (payload) {
 UserSchema.methods.generateRefreshToken = function (payload) {
   return jwt.sign(payload, refreshTokenSecrete, { expiresIn: refreshTokenExpires });
 };
+
+UserSchema.index({ "location.location": "2dsphere" });
 
 const User = mongoose.models.User || mongoose.model('User', UserSchema);
 export default User;
