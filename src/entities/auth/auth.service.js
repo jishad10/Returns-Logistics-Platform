@@ -18,17 +18,63 @@ export const registerUserService = async ({ firstName, lastName, email, password
 };
 
 // DRIVER Register
-export const registerDriverService = async ({ firstName, lastName, email, password, phone, pickupAddress }) => {
+export const registerDriverService = async ({
+  firstName,
+  lastName,
+  email,
+  password,
+  phone,
+  pickupAddress,
+  location
+}) => {
   const existingUser = await User.findOne({ email });
-  if (existingUser) throw new Error('User already registered.');
+  if (existingUser) throw new Error("User already registered.");
 
-  const newDriver = new User({ firstName, lastName, email, password, phone, pickupAddress, role: RoleType.DRIVER });
+  let formattedLocation = null;
+
+  // location is REQUIRED for driver
+  if (!location || !location.lat || !location.lng || !location.address) {
+    throw new Error("Driver location is required.");
+  }
+
+  formattedLocation = {
+    address: location.address,
+    lat: location.lat,
+    lng: location.lng,
+    location: {
+      type: "Point",
+      coordinates: [location.lng, location.lat] 
+    }
+  };
+
+  const newDriver = new User({
+    firstName,
+    lastName,
+    email,
+    password,
+    phone,
+    pickupAddress,
+    role: RoleType.DRIVER,
+    location: formattedLocation
+  });
+
   const driver = await newDriver.save();
 
   const { _id, role, profileImage, drivingLicense } = driver;
-  return { _id, firstName, lastName, email, phone, pickupAddress, role, profileImage, drivingLicense };
-};
 
+  return {
+    _id,
+    firstName,
+    lastName,
+    email,
+    phone,
+    pickupAddress,
+    role,
+    profileImage,
+    drivingLicense,
+    location: driver.location
+  };
+};
 
 export const loginUserService = async ({ email, password }) => {
   if (!email || !password) throw new Error('Email and password are required');
