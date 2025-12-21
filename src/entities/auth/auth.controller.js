@@ -9,15 +9,28 @@ import {
   forgetPasswordService,
   verifyCodeService,
   resetPasswordService,
-  changePasswordService,
+  changePasswordService
 } from './auth.service.js';
 
-
 export const registerUser = async (req, res, next) => {
-  const { firstName, lastName, email, password, phone, pickupAddress } = req.body;
+  const { firstName, lastName, email, password, phone, pickupAddress } =
+    req.body;
   try {
-    const data = await registerUserService({ firstName, lastName, email, password, phone, pickupAddress });
-    return generateResponse(res, 201, true, 'Registered user successfully!', data);
+    const data = await registerUserService({
+      firstName,
+      lastName,
+      email,
+      password,
+      phone,
+      pickupAddress
+    });
+    return generateResponse(
+      res,
+      201,
+      true,
+      'Registered user successfully!',
+      data
+    );
   } catch (error) {
     if (error.message === 'User already registered.') {
       return generateResponse(res, 400, false, 'User already registered', null);
@@ -25,7 +38,6 @@ export const registerUser = async (req, res, next) => {
     return next(error);
   }
 };
-
 
 export const registerDriver = async (req, res, next) => {
   const {
@@ -53,17 +65,16 @@ export const registerDriver = async (req, res, next) => {
       res,
       201,
       true,
-      "Driver registered successfully!",
+      'Driver registered successfully!',
       data
     );
   } catch (error) {
-    if (error.message === "User already registered.") {
-      return generateResponse(res, 400, false, "User already registered", null);
+    if (error.message === 'User already registered.') {
+      return generateResponse(res, 400, false, 'User already registered', null);
     }
     return next(error);
   }
 };
-
 
 export const loginUser = async (req, res, next) => {
   const { email, password } = req.body;
@@ -73,14 +84,34 @@ export const loginUser = async (req, res, next) => {
     return generateResponse(res, 200, true, 'Login successful', data);
   } catch (error) {
     if (error.message === 'Email and password are required') {
-      return generateResponse(res, 400, false, 'Email and password are required', null);
+      return generateResponse(
+        res,
+        400,
+        false,
+        'Email and password are required',
+        null
+      );
     }
+
     if (error.message === 'User not found') {
       return generateResponse(res, 404, false, 'User not found', null);
     }
+
     if (error.message === 'Invalid password') {
       return generateResponse(res, 400, false, 'Invalid password', null);
     }
+
+    // ✅ DRIVER APPROVAL ERROR
+    if (error.message === 'Driver not approved') {
+      return generateResponse(
+        res,
+        403,
+        false,
+        'Your driver account is pending admin approval',
+        null
+      );
+    }
+
     return next(error);
   }
 };
@@ -93,7 +124,13 @@ export const refreshAccessToken = async (req, res, next) => {
     return generateResponse(res, 200, true, 'Token refreshed', tokens);
   } catch (error) {
     if (error.message === 'No refresh token provided') {
-      return generateResponse(res, 400, false, 'No refresh token provided', null);
+      return generateResponse(
+        res,
+        400,
+        false,
+        'No refresh token provided',
+        null
+      );
     }
     if (error.message === 'Invalid refresh token') {
       return generateResponse(res, 400, false, 'Invalid refresh token', null);
@@ -106,7 +143,13 @@ export const forgetPassword = async (req, res, next) => {
   const { email } = req.body;
   try {
     await forgetPasswordService(email);
-    return generateResponse(res, 200, true, 'Verification code sent to your email', null);
+    return generateResponse(
+      res,
+      200,
+      true,
+      'Verification code sent to your email',
+      null
+    );
   } catch (error) {
     if (error.message === 'Email is required') {
       return generateResponse(res, 400, false, 'Email is required', null);
@@ -125,7 +168,13 @@ export const verifyCode = async (req, res, next) => {
     return generateResponse(res, 200, true, 'Verification successful', null);
   } catch (error) {
     if (error.message === 'Email and otp are required') {
-      return generateResponse(res, 400, false, 'Email and otp is required', null);
+      return generateResponse(
+        res,
+        400,
+        false,
+        'Email and otp is required',
+        null
+      );
     }
     if (error.message === 'Invalid email') {
       return generateResponse(res, 400, false, 'Invalid email', null);
@@ -144,10 +193,22 @@ export const resetPassword = async (req, res, next) => {
   const { email, newPassword } = req.body;
   try {
     await resetPasswordService({ email, newPassword });
-    return generateResponse(res, 200, true, 'Password reset successfully', null);
+    return generateResponse(
+      res,
+      200,
+      true,
+      'Password reset successfully',
+      null
+    );
   } catch (error) {
     if (error.message === 'Email and new password are required') {
-      return generateResponse(res, 400, false, 'Email and new password are required', null);
+      return generateResponse(
+        res,
+        400,
+        false,
+        'Email and new password are required',
+        null
+      );
     }
     if (error.message === 'Invalid email') {
       return generateResponse(res, 400, false, 'Invalid email', null);
@@ -168,9 +229,17 @@ export const changePassword = async (req, res, next) => {
 
   try {
     await changePasswordService({ userId, oldPassword, newPassword });
-    return generateResponse(res, 200, true, 'Password changed successfully', null);
+    return generateResponse(
+      res,
+      200,
+      true,
+      'Password changed successfully',
+      null
+    );
   } catch (error) {
-    if (error.message === 'User id, old password and new password are required') {
+    if (
+      error.message === 'User id, old password and new password are required'
+    ) {
       return generateResponse(res, 400, false, error.message, null);
     }
     if (error.message === 'User not found') {

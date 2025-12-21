@@ -27,26 +27,34 @@ export const registerDriverService = async ({
   pickupAddress,
   location
 }) => {
+  // check existing user
   const existingUser = await User.findOne({ email });
-  if (existingUser) throw new Error("User already registered.");
-
-  let formattedLocation = null;
-
-  // location is REQUIRED for driver
-  if (!location || !location.lat || !location.lng || !location.address) {
-    throw new Error("Driver location is required.");
+  if (existingUser) {
+    throw new Error('User already registered.');
   }
 
-  formattedLocation = {
+  // location is REQUIRED for driver
+  if (
+    !location ||
+    typeof location.lat !== 'number' ||
+    typeof location.lng !== 'number' ||
+    !location.address
+  ) {
+    throw new Error('Driver location is required.');
+  }
+
+  // format geo location
+  const formattedLocation = {
     address: location.address,
     lat: location.lat,
     lng: location.lng,
     location: {
-      type: "Point",
-      coordinates: [location.lng, location.lat] 
+      type: 'Point',
+      coordinates: [location.lng, location.lat]
     }
   };
 
+  // create driver (PENDING by default)
   const newDriver = new User({
     firstName,
     lastName,
@@ -55,12 +63,23 @@ export const registerDriverService = async ({
     phone,
     pickupAddress,
     role: RoleType.DRIVER,
+
+    // driver approval workflow
+    driverRequestStatus: 'PENDING',
+
+    // geo location
     location: formattedLocation
   });
 
   const driver = await newDriver.save();
 
-  const { _id, role, profileImage, drivingLicense } = driver;
+  const {
+    _id,
+    role,
+    profileImage,
+    drivingLicense,
+    driverRequestStatus
+  } = driver;
 
   return {
     _id,
@@ -72,21 +91,42 @@ export const registerDriverService = async ({
     role,
     profileImage,
     drivingLicense,
+    driverRequestStatus,
     location: driver.location
   };
 };
 
 export const loginUserService = async ({ email, password }) => {
-  if (!email || !password) throw new Error('Email and password are required');
+  if (!email || !password) {
+    throw new Error('Email and password are required');
+  }
 
-  const user = await User.findOne({ email }).select('_id firstName lastName email role profileImage drivingLicense');
-  if (!user) throw new Error('User not found');
+  const user = await User.findOne({ email }).select(
+    '_id firstName lastName email role profileImage drivingLicense driverRequestStatus'
+  );
+  if (!user) {
+    throw new Error('User not found');
+  }
+
+  // ✅ BLOCK DRIVER LOGIN UNTIL ADMIN APPROVAL
+  if (
+    user.role === RoleType.DRIVER &&
+    user.driverRequestStatus !== 'APPROVED'
+  ) {
+    throw new Error('Driver not approved');
+  }
 
   const isMatch = await user.comparePassword(user._id, password);
-  if (!isMatch) throw new Error('Invalid password');
+  if (!isMatch) {
+    throw new Error('Invalid password');
+  }
 
   const payload = { _id: user._id, role: user.role };
-  const data = { user, accessToken: user.generateAccessToken(payload) };
+
+  const data = {
+    user,
+    accessToken: user.generateAccessToken(payload)
+  };
 
   user.refreshToken = user.generateRefreshToken(payload);
   await user.save({ validateBeforeSave: false });

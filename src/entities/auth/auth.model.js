@@ -1,25 +1,31 @@
 import RoleType from '../../lib/types.js';
 import mongoose, { Schema } from 'mongoose';
-import jwt from "jsonwebtoken";
+import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import { accessTokenExpires, accessTokenSecrete, refreshTokenExpires, refreshTokenSecrete } from '../../core/config/config.js';
+import {
+  accessTokenExpires,
+  accessTokenSecrete,
+  refreshTokenExpires,
+  refreshTokenSecrete
+} from '../../core/config/config.js';
 
-
-const AddressSchema = new mongoose.Schema({
-  country: { type: String, default: '' },
-  cityState: { type: String, default: '' },
-  roadArea: { type: String, default: '' },
-  postalCode: { type: String, default: '' },
-  taxId: { type: String, default: '' }
-}, { _id: false });
-
+const AddressSchema = new mongoose.Schema(
+  {
+    country: { type: String, default: '' },
+    cityState: { type: String, default: '' },
+    roadArea: { type: String, default: '' },
+    postalCode: { type: String, default: '' },
+    taxId: { type: String, default: '' }
+  },
+  { _id: false }
+);
 
 const geoPointSchema = new Schema(
   {
     type: {
       type: String,
-      enum: ["Point"],
-      default: "Point",
+      enum: ['Point'],
+      default: 'Point',
       required: true
     },
     coordinates: {
@@ -29,7 +35,6 @@ const geoPointSchema = new Schema(
   },
   { _id: false }
 );
-
 
 const locationSchema = new Schema(
   {
@@ -45,19 +50,51 @@ const locationSchema = new Schema(
   { _id: false }
 );
 
-
 const UserSchema = new mongoose.Schema(
   {
     firstName: { type: String, required: true, trim: true },
-    lastName:  { type: String, required: true, trim: true },
-    email:     { type: String, required: true, unique: true, trim: true },
-    password:  { type: String, required: true },
+    lastName: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, trim: true },
+    password: { type: String, required: true },
     phone: { type: String, default: '' },
     pickupAddress: { type: String, default: '' },
-    username:  { type: String },
+    username: { type: String },
     dob: { type: Date, default: null },
-    gender: { type: String, enum: ['male', 'female', 'other'], default: 'male' },
-    role: { type: String, default: RoleType.USER, enum: [RoleType.USER, RoleType.ADMIN, RoleType.DRIVER] },
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other'],
+      default: 'male'
+    },
+    role: {
+      type: String,
+      default: RoleType.USER,
+      enum: [RoleType.USER, RoleType.ADMIN, RoleType.DRIVER]
+    },
+
+    //  Driver approval workflow
+
+    driverRequestStatus: {
+      type: String,
+      enum: ['PENDING', 'APPROVED', 'REJECTED'],
+      default: 'PENDING'
+    },
+    driverApprovedAt: { type: Date, default: null },
+    driverApprovedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
+
+    driverRejectedAt: { type: Date, default: null },
+    driverRejectedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
+    driverRejectionReason: { type: String, default: '' },
+
+    
+
     stripeAccountId: { type: String, default: null },
     bio: { type: String, default: '' },
     address: { type: AddressSchema, default: () => ({}) },
@@ -84,8 +121,8 @@ const UserSchema = new mongoose.Schema(
 );
 
 // Hashing password
-UserSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
+UserSchema.pre('save', async function (next) {
+  if (!this.isModified('password')) return next();
   const hashedPassword = await bcrypt.hash(this.password, 10);
   this.password = hashedPassword;
   next();
@@ -93,22 +130,27 @@ UserSchema.pre("save", async function (next) {
 
 // Password comparison method (bcrypt)
 UserSchema.methods.comparePassword = async function (id, plainPassword) {
-  const { password: hashedPassword } = await User.findById(id).select('password');
+  const { password: hashedPassword } =
+    await User.findById(id).select('password');
   const isMatched = await bcrypt.compare(plainPassword, hashedPassword);
   return isMatched;
 };
 
 // Generate ACCESS_TOKEN
 UserSchema.methods.generateAccessToken = function (payload) {
-  return jwt.sign(payload, accessTokenSecrete, { expiresIn: accessTokenExpires });
+  return jwt.sign(payload, accessTokenSecrete, {
+    expiresIn: accessTokenExpires
+  });
 };
 
 // Generate REFRESH_TOKEN
 UserSchema.methods.generateRefreshToken = function (payload) {
-  return jwt.sign(payload, refreshTokenSecrete, { expiresIn: refreshTokenExpires });
+  return jwt.sign(payload, refreshTokenSecrete, {
+    expiresIn: refreshTokenExpires
+  });
 };
 
-UserSchema.index({ "location.location": "2dsphere" });
+UserSchema.index({ 'location.location': '2dsphere' });
 
 const User = mongoose.models.User || mongoose.model('User', UserSchema);
 export default User;
