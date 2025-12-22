@@ -4,6 +4,7 @@ import { refreshTokenSecrete, emailExpires } from '../../core/config/config.js';
 import sendEmail from '../../lib/sendEmail.js';
 import verificationCodeTemplate from '../../lib/emailTemplates.js';
 import RoleType from '../../lib/types.js';
+import { cloudinaryUpload } from '../../lib/cloudinaryUpload.js';
 
 // USER Register
 export const registerUserService = async ({ firstName, lastName, email, password, phone, pickupAddress }) => {
@@ -24,8 +25,8 @@ export const registerDriverService = async ({
   email,
   password,
   phone,
-  pickupAddress,
-  location
+  location,
+  drivingLicenseFile
 }) => {
   // check existing user
   const existingUser = await User.findOne({ email });
@@ -33,7 +34,7 @@ export const registerDriverService = async ({
     throw new Error('User already registered.');
   }
 
-  // location is REQUIRED for driver
+  // validate location
   if (
     !location ||
     typeof location.lat !== 'number' ||
@@ -41,6 +42,22 @@ export const registerDriverService = async ({
     !location.address
   ) {
     throw new Error('Driver location is required.');
+  }
+
+  // driving license required
+  if (!drivingLicenseFile) {
+    throw new Error('Driving license is required.');
+  }
+
+  // upload to cloudinary
+  const uploadResult = await cloudinaryUpload(
+    drivingLicenseFile.path,
+    `driver-license-${Date.now()}`,
+    'drivers/licenses'
+  );
+
+  if (!uploadResult?.secure_url) {
+    throw new Error('Driving license upload failed.');
   }
 
   // format geo location
@@ -54,47 +71,36 @@ export const registerDriverService = async ({
     }
   };
 
-  // create driver (PENDING by default)
+  // create driver
   const newDriver = new User({
     firstName,
     lastName,
     email,
     password,
     phone,
-    pickupAddress,
     role: RoleType.DRIVER,
-
-    // driver approval workflow
     driverRequestStatus: 'PENDING',
+    location: formattedLocation,
 
-    // geo location
-    location: formattedLocation
+    // store only URL (matches schema)
+    drivingLicense: uploadResult.secure_url
   });
 
   const driver = await newDriver.save();
 
-  const {
-    _id,
-    role,
-    profileImage,
-    drivingLicense,
-    driverRequestStatus
-  } = driver;
-
   return {
-    _id,
+    _id: driver._id,
     firstName,
     lastName,
     email,
     phone,
-    pickupAddress,
-    role,
-    profileImage,
-    drivingLicense,
-    driverRequestStatus,
+    role: driver.role,
+    driverRequestStatus: driver.driverRequestStatus,
+    drivingLicense: driver.drivingLicense,
     location: driver.location
   };
 };
+
 
 export const loginUserService = async ({ email, password }) => {
   if (!email || !password) {

@@ -93,8 +93,6 @@ const UserSchema = new mongoose.Schema(
     },
     driverRejectionReason: { type: String, default: '' },
 
-    
-
     stripeAccountId: { type: String, default: null },
     bio: { type: String, default: '' },
     address: { type: AddressSchema, default: () => ({}) },
@@ -112,6 +110,17 @@ const UserSchema = new mongoose.Schema(
     resetExpires: { type: Date, default: null },
     isVerified: { type: Boolean, default: false },
     refreshToken: { type: String, default: '' },
+
+    subscription: {
+      planId: { type: mongoose.Schema.Types.ObjectId, ref: "Plan", default: null },
+      startDate: { type: Date, default: null },
+      endDate: { type: Date, default: null },
+    },
+    searchUsage: {
+      used: { type: Number, default: 0 },       
+      resetDate: { type: Date, default: null },  
+    },
+
     hasActiveSubscription: { type: Boolean, default: false },
     subscriptionExpireDate: { type: Date, default: null },
     blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],

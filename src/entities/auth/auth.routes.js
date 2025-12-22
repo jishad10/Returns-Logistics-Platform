@@ -11,13 +11,14 @@ import {
   registerUser
 } from './auth.controller.js';
 import { verifyToken } from '../../core/middlewares/authMiddleware.js';
+import { multerUpload } from '../../core/middlewares/multer.js';
 
 
 const router = express.Router();
 
 
 router.post('/register', registerUser);
-router.post('/register-driver', registerDriver);
+router.post('/register-driver', multerUpload([{ name: 'drivingLicense', maxCount: 1 }]), registerDriver);
 router.post('/login', loginUser);
 router.post('/refresh-access-token', refreshAccessToken);
 router.post('/forget-password', forgetPassword);
