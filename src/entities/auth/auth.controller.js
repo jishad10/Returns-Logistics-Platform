@@ -39,6 +39,7 @@ export const registerUser = async (req, res, next) => {
   }
 };
 
+
 export const registerDriver = async (req, res, next) => {
   const {
     firstName,
@@ -46,9 +47,10 @@ export const registerDriver = async (req, res, next) => {
     email,
     password,
     phone,
-    pickupAddress,
-    location
+    location,
   } = req.body;
+
+  const drivingLicenseFile = req.files?.drivingLicense?.[0];
 
   try {
     const data = await registerDriverService({
@@ -57,8 +59,8 @@ export const registerDriver = async (req, res, next) => {
       email,
       password,
       phone,
-      pickupAddress,
-      location
+      location: typeof location === 'string' ? JSON.parse(location) : location,
+      drivingLicenseFile
     });
 
     return generateResponse(
@@ -75,6 +77,7 @@ export const registerDriver = async (req, res, next) => {
     return next(error);
   }
 };
+
 
 export const loginUser = async (req, res, next) => {
   const { email, password } = req.body;
