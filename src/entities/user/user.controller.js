@@ -1,4 +1,5 @@
-import { generateResponse } from "../../lib/responseFormate.js";
+import { generateResponse } from '../../lib/responseFormate.js';
+import mongoose from 'mongoose';
 import {
   getAllUsers,
   getAllAdmins,
@@ -31,16 +32,24 @@ import {
   getDriverRequests,
   approveDriver,
   rejectDriver
-
-} from "./user.service.js";
+} from './user.service.js';
+import ReturnOrder from '../returnOrder/returnOrder.model.js';
 
 /* ===================== ADMIN DASHBOARD ===================== */
 
 export const getAllUsersController = async (req, res) => {
   try {
     const { page, limit, search, date } = req.query;
-    const { users, paginationInfo } = await getAllUsers({ page, limit, search, date });
-    generateResponse(res, 200, true, 'Users fetched successfully', { users, paginationInfo });
+    const { users, paginationInfo } = await getAllUsers({
+      page,
+      limit,
+      search,
+      date
+    });
+    generateResponse(res, 200, true, 'Users fetched successfully', {
+      users,
+      paginationInfo
+    });
   } catch {
     generateResponse(res, 500, false, 'Failed to fetch users', null);
   }
@@ -49,8 +58,16 @@ export const getAllUsersController = async (req, res) => {
 export const getAllAdminsController = async (req, res) => {
   try {
     const { page, limit, search, date } = req.query;
-    const { admins, paginationInfo } = await getAllAdmins({ page, limit, search, date });
-    generateResponse(res, 200, true, 'Admins fetched successfully', { admins, paginationInfo });
+    const { admins, paginationInfo } = await getAllAdmins({
+      page,
+      limit,
+      search,
+      date
+    });
+    generateResponse(res, 200, true, 'Admins fetched successfully', {
+      admins,
+      paginationInfo
+    });
   } catch {
     generateResponse(res, 500, false, 'Failed to fetch admins', null);
   }
@@ -59,8 +76,16 @@ export const getAllAdminsController = async (req, res) => {
 export const getAllSelleresController = async (req, res) => {
   try {
     const { page, limit, search, date } = req.query;
-    const { sellers, paginationInfo } = await getAllSellers({ page, limit, search, date });
-    generateResponse(res, 200, true, 'Drivers fetched successfully', { sellers, paginationInfo });
+    const { sellers, paginationInfo } = await getAllSellers({
+      page,
+      limit,
+      search,
+      date
+    });
+    generateResponse(res, 200, true, 'Drivers fetched successfully', {
+      sellers,
+      paginationInfo
+    });
   } catch {
     generateResponse(res, 500, false, 'Failed to fetch drivers', null);
   }
@@ -97,7 +122,13 @@ export const approveDriverController = async (req, res) => {
 
     generateResponse(res, 200, true, 'Driver approved successfully', driver);
   } catch (error) {
-    generateResponse(res, 500, false, 'Failed to approve driver', error.message);
+    generateResponse(
+      res,
+      500,
+      false,
+      'Failed to approve driver',
+      error.message
+    );
   }
 };
 
@@ -119,9 +150,23 @@ export const rejectDriverController = async (req, res) => {
 
 export const getUserProfileController = async (req, res) => {
   try {
-    const user = await getUserById(req.user._id);
-    generateResponse(res, 200, true, 'User profile fetched successfully', user);
-  } catch {
+    const userId = req.user._id;
+    console.log('User ID:', userId); // Debugging line
+
+    const user = await getUserById(userId);
+
+    const agg = await ReturnOrder.aggregate([
+      { $match: { user: new mongoose.Types.ObjectId(userId) } },
+      { $group: { _id: null, totalPackages: { $sum: '$numberOfPackages' } } }
+    ]);
+
+    const totalPackages = agg?.[0]?.totalPackages || 0;
+
+    generateResponse(res, 200, true, 'User profile fetched successfully', {
+      user,
+      totalPackages
+    });
+  } catch (error) {
     generateResponse(res, 500, false, 'Failed to fetch user profile', null);
   }
 };
@@ -134,9 +179,21 @@ export const updateUserProfileController = async (req, res) => {
       files: req.files
     });
 
-    generateResponse(res, 200, true, 'User profile updated successfully', updatedUser);
+    generateResponse(
+      res,
+      200,
+      true,
+      'User profile updated successfully',
+      updatedUser
+    );
   } catch (error) {
-    generateResponse(res, 500, false, 'Failed to update profile', error.message);
+    generateResponse(
+      res,
+      500,
+      false,
+      'Failed to update profile',
+      error.message
+    );
   }
 };
 
@@ -162,7 +219,10 @@ export const adminGetUserByIdController = async (req, res) => {
 
 export const adminUpdateUserController = async (req, res) => {
   try {
-    const updatedUser = await adminUpdateUser({ id: req.params.id, ...req.body });
+    const updatedUser = await adminUpdateUser({
+      id: req.params.id,
+      ...req.body
+    });
     generateResponse(res, 200, true, 'User updated successfully', updatedUser);
   } catch {
     generateResponse(res, 500, false, 'Failed to update user', null);
@@ -216,27 +276,63 @@ export const deleteAvatarController = async (req, res) => {
 export const createMultipleAvatarController = async (req, res) => {
   try {
     const user = await createMultipleAvatar(req.user._id, req.files);
-    generateResponse(res, 200, true, 'Multiple avatars uploaded successfully', user);
+    generateResponse(
+      res,
+      200,
+      true,
+      'Multiple avatars uploaded successfully',
+      user
+    );
   } catch {
-    generateResponse(res, 500, false, 'Failed to upload multiple avatars', null);
+    generateResponse(
+      res,
+      500,
+      false,
+      'Failed to upload multiple avatars',
+      null
+    );
   }
 };
 
 export const updateMultipleAvatarController = async (req, res) => {
   try {
     const user = await updateMultipleAvatar(req.user._id, req.files);
-    generateResponse(res, 200, true, 'Multiple avatars updated successfully', user);
+    generateResponse(
+      res,
+      200,
+      true,
+      'Multiple avatars updated successfully',
+      user
+    );
   } catch {
-    generateResponse(res, 500, false, 'Failed to update multiple avatars', null);
+    generateResponse(
+      res,
+      500,
+      false,
+      'Failed to update multiple avatars',
+      null
+    );
   }
 };
 
 export const deleteMultipleAvatarController = async (req, res) => {
   try {
     const user = await deleteMultipleAvatar(req.user._id);
-    generateResponse(res, 200, true, 'Multiple avatars deleted successfully', user);
+    generateResponse(
+      res,
+      200,
+      true,
+      'Multiple avatars deleted successfully',
+      user
+    );
   } catch {
-    generateResponse(res, 500, false, 'Failed to delete multiple avatars', null);
+    generateResponse(
+      res,
+      500,
+      false,
+      'Failed to delete multiple avatars',
+      null
+    );
   }
 };
 
