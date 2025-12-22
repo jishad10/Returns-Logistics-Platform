@@ -1,5 +1,6 @@
 import ReturnOrder from "./returnOrder.model.js";
 import User from "../auth/auth.model.js";
+import mongoose from "mongoose";
 import { cloudinaryUpload } from "../../lib/cloudinaryUpload.js";
 
 const toInt = (v, fallback = 0) => {
@@ -159,10 +160,7 @@ export const createReturnOrderService = async (userId, payload, files) => {
 // ─────────────────────────────
 // LIST
 // ─────────────────────────────
-export const getMyReturnOrdersService = async (
-  userId,
-  { page = 1, limit = 10, status }
-) => {
+export const getMyReturnOrdersService = async (userId, { page = 1, limit = 10, status }) => {
   page = Number(page);
   limit = Number(limit);
 
@@ -171,15 +169,21 @@ export const getMyReturnOrdersService = async (
 
   const skip = (page - 1) * limit;
 
-  const [data, totalData] = await Promise.all([
+  const [data, totalData, totalPackagesAgg] = await Promise.all([
     ReturnOrder.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
     ReturnOrder.countDocuments(filter),
+    ReturnOrder.aggregate([
+      { $match: { user: new mongoose.Types.ObjectId(userId), ...(status ? { status } : {}) } },
+      { $group: { _id: null, totalPackages: { $sum: "$numberOfPackages" } } }
+    ])
   ]);
 
+  const totalPackages = totalPackagesAgg?.[0]?.totalPackages || 0;
   const totalPages = Math.ceil(totalData / limit);
 
   return {
     data,
+    totalPackages, // ✅ this is your "Total Package Returns"
     pagination: {
       currentPage: page,
       totalPages,
@@ -189,6 +193,7 @@ export const getMyReturnOrdersService = async (
     },
   };
 };
+
 
 // ─────────────────────────────
 // DETAILS
