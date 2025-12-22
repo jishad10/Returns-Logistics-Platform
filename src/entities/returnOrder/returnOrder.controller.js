@@ -4,6 +4,8 @@ import {
   getMyReturnOrdersService,
   getMyReturnOrderByIdService,
   updateMyReturnOrderService,
+  addReviewToReturnOrderService ,
+  driverUpdateReturnOrderStatusService
 } from "./returnOrder.service.js";
 
 export const createReturnOrder = async (req, res, next) => {
@@ -93,3 +95,59 @@ export const updateMyReturnOrder = async (req, res, next) => {
   }
 };
 
+export const driverUpdateReturnOrderStatus = async (req, res, next) => {
+  try {
+    const { status } = req.body;
+    const order = await driverUpdateReturnOrderStatusService(
+      req.user._id,
+      req.params.id,
+      status
+    );
+
+    return generateResponse(res, 200, true, "Order status updated", order);
+  } catch (err) {
+    const msg = err.message;
+
+    if (
+      msg === "Status is required" ||
+      msg === "Invalid status" ||
+      msg === "Invalid status flow"
+    ) {
+      return generateResponse(res, 400, false, msg, null);
+    }
+
+    if (msg === "Order not found") {
+      return generateResponse(res, 404, false, msg, null);
+    }
+
+    if (msg === "Order can’t be updated now") {
+      return generateResponse(res, 403, false, msg, null);
+    }
+
+    return next(err);
+  }
+};
+
+export const addReviewToMyReturnOrder = async (req, res, next) => {
+  try {
+    const order = await addReviewToReturnOrderService(req.user._id, req.params.id, req.body);
+    return generateResponse(res, 200, true, "Review submitted", order);
+  } catch (err) {
+    const msg = err.message;
+
+    if (
+      msg === "Rating is required" ||
+      msg === "Rating must be 1 to 5" ||
+      msg === "You can review only after delivery completed" ||
+      msg === "Review already submitted"
+    ) {
+      return generateResponse(res, 400, false, msg, null);
+    }
+
+    if (msg === "Order not found") {
+      return generateResponse(res, 404, false, msg, null);
+    }
+
+    return next(err);
+  }
+};

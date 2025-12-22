@@ -63,6 +63,19 @@ const adminMiddleware = (req, res, next) => {
   next();
 };
 
+const driverMiddleware = (req, res, next) => {
+  if (!req.user) {
+    return generateResponse(res, 401, false, 'Unauthorized: User not found', null);
+  }
+  const { role } = req.user;
+
+  if (role !== "DRIVER") {
+    generateResponse(res, 403, false, 'Driver access only', null);
+  }
+
+  next();
+};
+
 
 const userAdminMiddleware = (req, res, next) => {
   const { role } = req.user || {};
@@ -75,5 +88,5 @@ const userAdminMiddleware = (req, res, next) => {
 };
 
 
-export{ userMiddleware, adminMiddleware,  userAdminMiddleware };
+export{ userMiddleware, driverMiddleware, adminMiddleware,  userAdminMiddleware };
 
