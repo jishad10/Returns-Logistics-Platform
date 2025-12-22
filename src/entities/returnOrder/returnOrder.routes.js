@@ -23,7 +23,7 @@ router.post("/", verifyToken, userMiddleware, multerUpload(barcodeFields), creat
 
 // LIST + DETAILS
 router.get("/", verifyToken, userMiddleware, getMyReturnOrders);
-router.get("/:id", verifyToken, userMiddleware, getMyReturnOrderById);
+router.get("/:id", verifyToken, getMyReturnOrderById);
 
 // ✅ UPDATE: accept multipart + files too (while pending)
 router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), updateMyReturnOrder);
@@ -32,7 +32,7 @@ router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), upd
 // DRIVER: update order status
 router.put(
   "/:id/driver-status",verifyToken,driverMiddleware,driverUpdateReturnOrderStatus);
-  
+
 // USER review (only after completed)
 router.post("/:id/review", verifyToken, userMiddleware, addReviewToMyReturnOrder);
 
