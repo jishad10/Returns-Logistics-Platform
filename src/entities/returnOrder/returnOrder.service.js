@@ -360,3 +360,60 @@ export const updateMyReturnOrderService = async (userId, orderId, payload, files
   await order.save();
   return order;
 };
+
+export const driverUpdateReturnOrderStatusService = async (driverId, orderId, status) => {
+  if (!status) throw new Error("Status is required");
+
+  const allowed = ["ON_MY_WAY", "PICKED_UP", "COMPLETED"];
+  if (!allowed.includes(status)) throw new Error("Invalid status");
+
+  const order = await ReturnOrder.findById(orderId);
+  if (!order) throw new Error("Order not found");
+
+  // block updates if already completed/cancelled
+  if (["COMPLETED", "CANCELLED"].includes(order.status)) {
+    throw new Error("Order can’t be updated now");
+  }
+
+  // Optional: enforce flow order (recommended)
+  const flow = {
+    PENDING: ["ON_MY_WAY"],
+    ON_MY_WAY: ["PICKED_UP"],
+    PICKED_UP: ["COMPLETED"]
+  };
+
+  const possible = flow[order.status] || [];
+  if (!possible.includes(status)) {
+    throw new Error("Invalid status flow");
+  }
+
+  order.status = status;
+  await order.save();
+
+  return order;
+};
+
+
+export const addReviewToReturnOrderService = async (userId, orderId, { rating, comment }) => {
+  if (!rating) throw new Error("Rating is required");
+  const r = Number(rating);
+  if (!Number.isFinite(r) || r < 1 || r > 5) throw new Error("Rating must be 1 to 5");
+
+  const order = await ReturnOrder.findOne({ _id: orderId, user: userId });
+  if (!order) throw new Error("Order not found");
+
+  if (order.status !== "COMPLETED") throw new Error("You can review only after delivery completed");
+
+  // optional: prevent multiple reviews
+  if (order.review?.rating) throw new Error("Review already submitted");
+
+  order.review = {
+    rating: r,
+    comment: comment ? String(comment).trim() : "",
+    reviewedAt: new Date()
+  };
+
+  await order.save();
+  return order;
+};
+

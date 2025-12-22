@@ -1,11 +1,13 @@
 import express from "express";
-import { verifyToken, userMiddleware } from "../../core/middlewares/authMiddleware.js";
+import { verifyToken, userMiddleware,driverMiddleware } from "../../core/middlewares/authMiddleware.js";
 import { multerUpload } from "../../core/middlewares/multer.js";
 import {
   createReturnOrder,
   getMyReturnOrders,
   getMyReturnOrderById,
   updateMyReturnOrder,
+  addReviewToMyReturnOrder ,
+  driverUpdateReturnOrderStatus
 } from "./returnOrder.controller.js";
 
 const router = express.Router();
@@ -25,5 +27,13 @@ router.get("/:id", verifyToken, userMiddleware, getMyReturnOrderById);
 
 // ✅ UPDATE: accept multipart + files too (while pending)
 router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), updateMyReturnOrder);
+
+
+// DRIVER: update order status
+router.put(
+  "/:id/driver-status",verifyToken,driverMiddleware,driverUpdateReturnOrderStatus);
+  
+// USER review (only after completed)
+router.post("/:id/review", verifyToken, userMiddleware, addReviewToMyReturnOrder);
 
 export default router;

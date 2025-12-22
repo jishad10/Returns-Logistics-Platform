@@ -1,9 +1,9 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
 const PackageSchema = new mongoose.Schema(
   {
     packageNumber: { type: String, required: true, trim: true },
-    barcodeImages: { type: [String], default: [] }, // store uploaded URLs
+    barcodeImages: { type: [String], default: [] } // store uploaded URLs
   },
   { _id: false }
 );
@@ -12,9 +12,9 @@ const ReturnOrderSchema = new mongoose.Schema(
   {
     user: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
-      index: true,
+      index: true
     },
 
     // ─────────────────────────────
@@ -26,11 +26,11 @@ const ReturnOrderSchema = new mongoose.Schema(
     phone: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
 
-    zipCode: { type: String, default: "", trim: true },
-    street: { type: String, default: "", trim: true },
-    city: { type: String, default: "", trim: true },
+    zipCode: { type: String, default: '', trim: true },
+    street: { type: String, default: '', trim: true },
+    city: { type: String, default: '', trim: true },
 
-    pickupInstructions: { type: String, default: "", trim: true },
+    pickupInstructions: { type: String, default: '', trim: true },
 
     // ─────────────────────────────
     // Package Details (Form 2)
@@ -49,36 +49,43 @@ const ReturnOrderSchema = new mongoose.Schema(
 
     // Package with receipt?
     hasReceipt: { type: Boolean, default: false },
-    creditCardLast4: { type: String, default: "", trim: true },
+    creditCardLast4: { type: String, default: '', trim: true },
 
     // Need us to create shipping label?
     needShippingLabel: { type: Boolean, default: false },
 
     // Red fields (only meaningful when needShippingLabel = true)
-    pickupAndReturnAddress: { type: String, default: "", trim: true },
-    productLength: { type: String, default: "", trim: true },
-    productWidth: { type: String, default: "", trim: true },
-    productHeight: { type: String, default: "", trim: true },
-    productWeight: { type: String, default: "", trim: true },
+    pickupAndReturnAddress: { type: String, default: '', trim: true },
+    productLength: { type: String, default: '', trim: true },
+    productWidth: { type: String, default: '', trim: true },
+    productHeight: { type: String, default: '', trim: true },
+    productWeight: { type: String, default: '', trim: true },
 
     // Message System
     leaveMessage: { type: Boolean, default: false },
-    messageNote: { type: String, default: "", trim: true },
+    messageNote: { type: String, default: '', trim: true },
 
     // ─────────────────────────────
     // Status for list screen
     // ─────────────────────────────
     status: {
       type: String,
-      enum: ["PENDING", "ON_MY_WAY", "PICKED_UP", "COMPLETED", "CANCELLED"],
-      default: "PENDING",
-      index: true,
+      enum: ['PENDING', 'ON_MY_WAY', 'PICKED_UP', 'COMPLETED', 'CANCELLED'],
+      default: 'PENDING',
+      index: true
     },
+
+    review: {
+      rating: { type: Number, min: 1, max: 5, default: null }, // stars
+      comment: { type: String, default: '', trim: true },
+      reviewedAt: { type: Date, default: null }
+    }
   },
   { timestamps: true }
 );
 
 const ReturnOrder =
-  mongoose.models.ReturnOrder || mongoose.model("ReturnOrder", ReturnOrderSchema);
+  mongoose.models.ReturnOrder ||
+  mongoose.model('ReturnOrder', ReturnOrderSchema);
 
 export default ReturnOrder;
