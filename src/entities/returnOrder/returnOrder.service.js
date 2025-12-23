@@ -1,165 +1,176 @@
-import ReturnOrder from "./returnOrder.model.js";
+import ReturnOrder, { FEES } from "./returnOrder.model.js";
 import User from "../auth/auth.model.js";
 import mongoose from "mongoose";
 import { cloudinaryUpload } from "../../lib/cloudinaryUpload.js";
 
-const toInt = (v, fallback = 0) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : fallback;
-};
+// helpers
+const toBool = v => v === true || v === 'true' || v === 1 || v === '1';
+const toNum = v => Number.isFinite(Number(v)) ? Number(v) : null;
 
-const toBool = (v) => v === true || v === "true" || v === 1 || v === "1";
 
-// ─────────────────────────────
-// CREATE
-// ─────────────────────────────
-export const createReturnOrderService = async (userId, payload, files) => {
-  const user = await User.findById(userId).select(
-    "_id firstName lastName email phone pickupAddress"
-  );
-  if (!user) throw new Error("User not found");
 
-  // Customer info fallback from user profile
-  const firstName = payload.firstName ?? user.firstName;
-  const lastName = payload.lastName ?? user.lastName;
-  const email = payload.email ?? user.email;
-  const phone = payload.phone ?? user.phone ?? "";
-  const pickupAddress = payload.pickupAddress ?? user.pickupAddress ?? "";
+export const createReturnOrderService = async ({ userId, body, files }) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
 
-  const zipCode = payload.zipCode || "";
-  const street = payload.street || "";
-  const city = payload.city || "";
-  const pickupInstructions = payload.pickupInstructions || "";
-
-  // Package details
-  const returnStore = payload.returnStore;
-  const numberOfPackages = toInt(payload.numberOfPackages, 0);
-
-  // packages JSON string required (because multipart form-data)
-  // Example: [{"packageNumber":"PKG-001"},{"packageNumber":"PKG-002"}]
-  let packagesMeta = [];
   try {
-    packagesMeta = payload.packages ? JSON.parse(payload.packages) : [];
-  } catch {
-    throw new Error("Invalid packages format");
-  }
-
-  // Extra options
-  const isReturningAnotherStore = toBool(payload.isReturningAnotherStore);
-  const printShippingLabel = toBool(payload.printShippingLabel);
-
-  const hasReceipt = toBool(payload.hasReceipt);
-  const creditCardLast4 = payload.creditCardLast4 || "";
-
-  const needShippingLabel = toBool(payload.needShippingLabel);
-  const pickupAndReturnAddress = payload.pickupAndReturnAddress || "";
-  const productLength = payload.productLength || "";
-  const productWidth = payload.productWidth || "";
-  const productHeight = payload.productHeight || "";
-  const productWeight = payload.productWeight || "";
-
-  const leaveMessage = toBool(payload.leaveMessage);
-  const messageNote = payload.messageNote || "";
-
-  // ─────────────────────────────
-  // Validations
-  // ─────────────────────────────
-  if (!firstName || !lastName || !email || !phone || !pickupAddress) {
-    throw new Error("Missing required fields");
-  }
-
-  if (!returnStore) throw new Error("Return store is required");
-  if (!numberOfPackages || numberOfPackages < 1) {
-    throw new Error("Number of packages is required");
-  }
-
-  if (!Array.isArray(packagesMeta) || packagesMeta.length !== numberOfPackages) {
-    throw new Error("Packages count mismatch");
-  }
-
-  if (hasReceipt && !creditCardLast4) {
-    throw new Error("creditCardLast4 is required");
-  }
-
-  if (needShippingLabel) {
-    if (!pickupAndReturnAddress) {
-      throw new Error("pickupAndReturnAddress is required");
-    }
-    if (!productLength || !productWidth || !productHeight || !productWeight) {
-      throw new Error("Product dimensions and weight are required");
-    }
-  }
-
-  // ─────────────────────────────
-  // Upload barcode images per package
-  // Fields expected: barcode_0, barcode_1, barcode_2 ... (multiple files each)
-  // ─────────────────────────────
-  const packages = [];
-
-  for (let i = 0; i < numberOfPackages; i++) {
-    const meta = packagesMeta[i];
-    const packageNumber = meta?.packageNumber;
-
-    if (!packageNumber) throw new Error(`Package number missing at index ${i}`);
-
-    const fieldName = `barcode_${i}`;
-    const pkgFiles = files?.[fieldName] || [];
-    const barcodeImages = [];
-
-    for (const f of pkgFiles) {
-      const up = await cloudinaryUpload(
-        f.path,
-        `barcode-${userId}-${i}-${Date.now()}`,
-        "return-orders/barcodes"
-      );
-      if (up?.secure_url) barcodeImages.push(up.secure_url);
+    /**
+     * STORES (JSON – required)
+     */
+    if (!body.stores) {
+      throw new Error('Stores is required');
     }
 
-    packages.push({ packageNumber, barcodeImages });
+    const parsedStores = JSON.parse(body.stores);
+
+    /**
+     * CUSTOMER (build from form-data)
+     */
+    const parsedCustomer = {
+      firstName: body.firstName,
+      lastName: body.lastName,
+      phone: body.phone,
+      email: body.email,
+
+      address: {
+        zipCode: body.zipCode || '',
+        street: body.street || '',
+        city: body.city || ''
+      },
+
+      pickupInstructions: body.pickupInstructions || '',
+
+      pickupLocation: {
+        address: body.address,
+        lat: Number(body.lat),
+        lng: Number(body.lng),
+        location: {
+          type: 'Point',
+          coordinates: [Number(body.lng), Number(body.lat)]
+        }
+      }
+    };
+
+    /**
+     * OPTIONS (build from form-data)
+     */
+    const parsedOptions = {
+      rushService: {
+        enabled: body.rushService === 'true'
+      },
+
+      physicalReturnLabel: {
+        enabled: body.physicalReturnLabel === 'true'
+      },
+
+      physicalReceipt: {
+        enabled: body.physicalReceipt === 'true',
+        creditCardLast4: body.creditCardLast4 || ''
+      },
+
+      returnShippingLabel: {
+        enabled: body.returnShippingLabel === 'true',
+        pickupAndReturnAddress: body.pickupAndReturnAddress || '',
+        dimensions: {
+          length: Number(body.productLength) || 0,
+          width: Number(body.productWidth) || 0,
+          height: Number(body.productHeight) || 0,
+          weight: Number(body.productWeight) || 0
+        }
+      },
+
+      message: {
+        enabled: body.leaveMessage === 'true',
+        note: body.messageNote || ''
+      }
+    };
+
+    /**
+     * Upload barcode images (if any)
+     */
+    if (files?.barcodeImages?.length) {
+      let imageIndex = 0;
+
+      for (const store of parsedStores) {
+        for (const pkg of store.packages) {
+          if (!pkg.barcodeImages) pkg.barcodeImages = [];
+
+          if (files.barcodeImages[imageIndex]) {
+            const upload = await cloudinaryUpload(
+              files.barcodeImages[imageIndex].path,
+              `barcode_${Date.now()}_${imageIndex}`,
+              'return-orders/barcodes'
+            );
+
+            if (upload?.secure_url) {
+              pkg.barcodeImages.push(upload.secure_url);
+            }
+
+            imageIndex++;
+          }
+        }
+      }
+    }
+
+    /**
+     * PRICING
+     */
+    let extraFees = 0;
+
+    if (parsedOptions.rushService.enabled) {
+      extraFees += FEES.RUSH_SERVICE;
+    }
+
+    if (parsedOptions.physicalReturnLabel.enabled) {
+      extraFees += FEES.PHYSICAL_RETURN_LABEL;
+    }
+
+    if (parsedOptions.physicalReceipt.enabled) {
+      extraFees += FEES.PHYSICAL_RECEIPT;
+    }
+
+    if (parsedOptions.returnShippingLabel.enabled) {
+      extraFees += FEES.RETURN_SHIPPING_LABEL;
+    }
+
+    const baseAmount = 0;
+    const totalAmount = baseAmount + extraFees;
+
+    /**
+     * CREATE ORDER
+     */
+    const returnOrder = await ReturnOrder.create(
+      [
+        {
+          user: userId,
+          customer: parsedCustomer,
+          rushService: parsedOptions.rushService,
+          stores: parsedStores,
+          options: parsedOptions,
+          pricing: {
+            baseAmount,
+            extraFees,
+            totalAmount
+          }
+        }
+      ],
+      { session }
+    );
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return returnOrder[0];
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    throw error;
   }
-
-  const order = await ReturnOrder.create({
-    user: userId,
-
-    firstName,
-    lastName,
-    email,
-    phone,
-    pickupAddress,
-    zipCode,
-    street,
-    city,
-    pickupInstructions,
-
-    returnStore,
-    numberOfPackages,
-    packages,
-
-    isReturningAnotherStore,
-    printShippingLabel,
-
-    hasReceipt,
-    creditCardLast4: hasReceipt ? creditCardLast4 : "",
-
-    needShippingLabel,
-    pickupAndReturnAddress: needShippingLabel ? pickupAndReturnAddress : "",
-    productLength: needShippingLabel ? productLength : "",
-    productWidth: needShippingLabel ? productWidth : "",
-    productHeight: needShippingLabel ? productHeight : "",
-    productWeight: needShippingLabel ? productWeight : "",
-
-    leaveMessage,
-    messageNote: leaveMessage ? messageNote : "",
-
-    status: "PENDING",
-  });
-
-  return order;
 };
 
-// ─────────────────────────────
-// LIST
-// ─────────────────────────────
+
+
+
 export const getMyReturnOrdersService = async (userId, { page = 1, limit = 10, status }) => {
   page = Number(page);
   limit = Number(limit);
