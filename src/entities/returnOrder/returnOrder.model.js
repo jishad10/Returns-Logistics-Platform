@@ -181,6 +181,13 @@ const ReturnOrderSchema = new Schema(
       index: true
     },
 
+    paymentStatus: {
+      type: String,
+      enum: ["PENDING", "PAID", "FAILED", "CANCELED"],
+      default: 'PENDING',
+      index: true
+    },
+
     // REVIEW
     review: {
       rating: { type: Number, min: 1, max: 5, default: null },
