@@ -7,7 +7,8 @@ import {
   updatePlanService,
   deletePlanService,
   getRecentTransactionsService,
-  getRecentTransactionByIdService
+  getRecentTransactionByIdService,
+  getMembershipsService
 } from './plan.service.js';
 import { createPlanSchema, updatePlanSchema } from './plan.validation.js';
 
@@ -90,5 +91,17 @@ export const getRecentTransactionByIdController = async (req, res, next) => {
     next(err);
   }
 };
+
+export const getMembershipsController = async (req, res, next) => {
+  try {
+    const { page, limit, search, status, planId } = req.query;
+
+    const data = await getMembershipsService({ page, limit, search, status, planId });
+    return generateResponse(res, 200, true, "Memberships fetched", data);
+  } catch (err) {
+    next(err);
+  }
+};
+
 
 
