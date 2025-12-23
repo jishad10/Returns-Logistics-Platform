@@ -433,3 +433,33 @@ export const addReviewToReturnOrderService = async (userId, orderId, { rating, c
   return order;
 };
 
+export const getAllReviewsService = async ({ page = 1, limit = 10 }) => {
+  page = Number(page);
+  limit = Number(limit);
+
+  const filter = { "review.rating": { $ne: null } };
+
+  const skip = (page - 1) * limit;
+
+  const [data, totalData] = await Promise.all([
+    ReturnOrder.find(filter)
+      .select("review firstName lastName returnStore status createdAt updatedAt")
+      .sort({ "review.reviewedAt": -1 }) // ✅ latest first
+      .skip(skip)
+      .limit(limit),
+    ReturnOrder.countDocuments(filter),
+  ]);
+
+  const totalPages = Math.ceil(totalData / limit);
+
+  return {
+    data,
+    pagination: {
+      currentPage: page,
+      totalPages,
+      totalData,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    },
+  };
+};

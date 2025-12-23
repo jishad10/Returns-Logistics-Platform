@@ -7,7 +7,8 @@ import {
   getMyReturnOrderById,
   updateMyReturnOrder,
   addReviewToMyReturnOrder ,
-  driverUpdateReturnOrderStatus
+  driverUpdateReturnOrderStatus,
+  getAllReviews
 } from "./returnOrder.controller.js";
 
 const router = express.Router();
@@ -17,6 +18,8 @@ const barcodeFields = Array.from({ length: 10 }).map((_, i) => ({
   name: `barcode_${i}`,
   maxCount: 6,
 }));
+
+router.get("/reviews", getAllReviews);
 
 // CREATE
 router.post(
@@ -39,5 +42,6 @@ router.put(
 
 // USER review (only after completed)
 router.post("/:id/review", verifyToken, userMiddleware, addReviewToMyReturnOrder);
+router.get("/reviews", getAllReviews);
 
 export default router;

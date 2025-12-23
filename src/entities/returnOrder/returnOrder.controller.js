@@ -5,6 +5,7 @@ import {
   getMyReturnOrderByIdService,
   updateMyReturnOrderService,
   addReviewToReturnOrderService ,
+  getAllReviewsService ,
   driverUpdateReturnOrderStatusService
 } from "./returnOrder.service.js";
 
@@ -152,6 +153,15 @@ export const addReviewToMyReturnOrder = async (req, res, next) => {
       return generateResponse(res, 404, false, msg, null);
     }
 
+    return next(err);
+  }
+};
+
+export const getAllReviews = async (req, res, next) => {
+  try {
+    const result = await getAllReviewsService(req.query);
+    return generateResponse(res, 200, true, "All reviews", result);
+  } catch (err) {
     return next(err);
   }
 };
