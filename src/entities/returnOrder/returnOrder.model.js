@@ -1,73 +1,179 @@
 import mongoose from 'mongoose';
 
-const PackageSchema = new mongoose.Schema(
+const { Schema } = mongoose;
+
+export const RETURN_STORES = ['STAPLES', 'AMAZON'];
+
+export const FEES = {
+  PHYSICAL_RETURN_LABEL: 3.5,
+  PHYSICAL_RECEIPT: 8.0,
+  RETURN_SHIPPING_LABEL: 3.5,
+  RUSH_SERVICE: 15.0
+};
+
+
+// location sub-schema
+const geoPointSchema = new Schema(
   {
-    packageNumber: { type: String, required: true, trim: true },
-    barcodeImages: { type: [String], default: [] } // store uploaded URLs
+    type: {
+      type: String,
+      enum: ['Point'],
+      default: 'Point',
+      required: true
+    },
+    coordinates: {
+      type: [Number], // [lng, lat]
+      required: true
+    }
   },
   { _id: false }
 );
 
-const ReturnOrderSchema = new mongoose.Schema(
+const locationSchema = new Schema(
+  {
+    address: { type: String, required: true },
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true },
+    location: { type: geoPointSchema, required: true }
+  },
+  { _id: false }
+);
+
+
+// PACKAGE SCHEMA
+const packageSchema = new Schema(
+  {
+    packageNumber: { type: String, required: true, trim: true },
+    barcodeImages: { type: [String], default: [] }
+  },
+  { _id: false }
+);
+
+
+//STORE-WISE RETURN SCHEMA
+const storeReturnSchema = new Schema(
+  {
+    store: {
+      type: String,
+      enum: RETURN_STORES,
+      required: true
+    },
+    numberOfPackages: {
+      type: Number,
+      required: true,
+      min: 1
+    },
+    packages: {
+      type: [packageSchema],
+      required: true
+    }
+  },
+  { _id: false }
+);
+
+// RUSH SERVICE SCHEMA
+const rushServiceLabelSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    fee: { type: Number, default: FEES.RUSH_SERVICE }
+  },
+  { _id: false }
+);
+
+
+// EXTRA OPTIONS SCHEMAS
+const physicalReturnLabelSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    fee: { type: Number, default: FEES.PHYSICAL_RETURN_LABEL }
+  },
+  { _id: false }
+);
+
+const physicalReceiptSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    creditCardLast4: { type: String, default: '', trim: true },
+    fee: { type: Number, default: FEES.PHYSICAL_RECEIPT }
+  },
+  { _id: false }
+);
+
+const returnShippingLabelSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    pickupAndReturnAddress: { type: String, default: '', trim: true },
+    dimensions: {
+      length: { type: Number },
+      width: { type: Number },
+      height: { type: Number },
+      weight: { type: Number }
+    },
+    fee: { type: Number, default: FEES.RETURN_SHIPPING_LABEL }
+  },
+  { _id: false }
+);
+
+const messageSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    note: { type: String, default: '', trim: true }
+  },
+  { _id: false }
+);
+
+
+const ReturnOrderSchema = new Schema(
   {
     user: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: 'User',
       required: true,
       index: true
     },
 
-    // ─────────────────────────────
-    // Customer Information (Form 1)
-    // ─────────────────────────────
-    firstName: { type: String, required: true, trim: true },
-    lastName: { type: String, required: true, trim: true },
-    pickupAddress: { type: String, required: true, trim: true },
-    phone: { type: String, required: true, trim: true },
-    email: { type: String, required: true, trim: true, lowercase: true },
+    // CUSTOMER INFO
+    customer: {
+      firstName: { type: String, required: true, trim: true },
+      lastName: { type: String, required: true, trim: true },
+      phone: { type: String, required: true, trim: true },
+      email: { type: String, required: true, lowercase: true, trim: true },
 
-    zipCode: { type: String, default: '', trim: true },
-    street: { type: String, default: '', trim: true },
-    city: { type: String, default: '', trim: true },
+      address: {
+        zipCode: { type: String, default: '' },
+        street: { type: String, default: '' },
+        city: { type: String, default: '' }
+      },
 
-    pickupInstructions: { type: String, default: '', trim: true },
+      pickupInstructions: { type: String, default: '' },
+      pickupLocation: { type: locationSchema, required: true }
+    },
 
-    // ─────────────────────────────
-    // Package Details (Form 2)
-    // ─────────────────────────────
-    returnStore: { type: String, required: true, trim: true },
-    numberOfPackages: { type: Number, required: true, min: 1 },
-    packages: { type: [PackageSchema], default: [] },
+    rushService: rushServiceLabelSchema,
+    
+    // MULTI-STORE PACKAGE RETURNS
+    stores: {
+      type: [storeReturnSchema],
+      required: true,
+      validate: v => Array.isArray(v) && v.length > 0
+    },
 
-    // ─────────────────────────────
-    // Extra Options (Form 3)
-    // ─────────────────────────────
-    isReturningAnotherStore: { type: Boolean, default: false },
+    // EXTRA OPTIONS
+    options: {
+      physicalReturnLabel: physicalReturnLabelSchema,
+      physicalReceipt: physicalReceiptSchema,
+      returnShippingLabel: returnShippingLabelSchema,
+      message: messageSchema
+    },
 
-    // Request to print shipping label (extra fee note in UI)
-    printShippingLabel: { type: Boolean, default: false },
+    // PRICING (FOR PAYMENTS)
+    pricing: {
+      baseAmount: { type: Number, default: 0 },
+      extraFees: { type: Number, default: 0 },
+      totalAmount: { type: Number, default: 0 }
+    },
 
-    // Package with receipt?
-    hasReceipt: { type: Boolean, default: false },
-    creditCardLast4: { type: String, default: '', trim: true },
-
-    // Need us to create shipping label?
-    needShippingLabel: { type: Boolean, default: false },
-
-    // Red fields (only meaningful when needShippingLabel = true)
-    pickupAndReturnAddress: { type: String, default: '', trim: true },
-    productLength: { type: String, default: '', trim: true },
-    productWidth: { type: String, default: '', trim: true },
-    productHeight: { type: String, default: '', trim: true },
-    productWeight: { type: String, default: '', trim: true },
-
-    // Message System
-    leaveMessage: { type: Boolean, default: false },
-    messageNote: { type: String, default: '', trim: true },
-
-    // ─────────────────────────────
-    // Status for list screen
-    // ─────────────────────────────
+    // STATUS
     status: {
       type: String,
       enum: ['PENDING', 'ON_MY_WAY', 'PICKED_UP', 'COMPLETED', 'CANCELLED'],
@@ -75,14 +181,21 @@ const ReturnOrderSchema = new mongoose.Schema(
       index: true
     },
 
+    // REVIEW
     review: {
-      rating: { type: Number, min: 1, max: 5, default: null }, // stars
+      rating: { type: Number, min: 1, max: 5, default: null },
       comment: { type: String, default: '', trim: true },
       reviewedAt: { type: Date, default: null }
     }
   },
   { timestamps: true }
 );
+
+
+ReturnOrderSchema.index({
+  'customer.pickupLocation.location': '2dsphere'
+});
+
 
 const ReturnOrder =
   mongoose.models.ReturnOrder ||

@@ -8,34 +8,37 @@ import {
   driverUpdateReturnOrderStatusService
 } from "./returnOrder.service.js";
 
-export const createReturnOrder = async (req, res, next) => {
+
+export const createReturnOrder = async (req, res) => {
   try {
-    const order = await createReturnOrderService(req.user._id, req.body, req.files);
-    return generateResponse(res, 201, true, "Return order created", order);
-  } catch (err) {
-    const msg = err.message;
+    const userId = req.user._id;
+    const files = req.files || {};
 
-    if (
-      msg === "Missing required fields" ||
-      msg === "Invalid packages format" ||
-      msg === "Packages count mismatch" ||
-      msg === "Return store is required" ||
-      msg === "Number of packages is required" ||
-      msg === "creditCardLast4 is required" ||
-      msg === "pickupAndReturnAddress is required" ||
-      msg === "Product dimensions and weight are required" ||
-      msg.startsWith("Package number missing")
-    ) {
-      return generateResponse(res, 400, false, msg, null);
-    }
+    const result = await createReturnOrderService({
+      userId,
+      body: req.body,
+      files
+    });
 
-    if (msg === "User not found") {
-      return generateResponse(res, 404, false, msg, null);
-    }
-
-    return next(err);
+    return generateResponse(
+      res,
+      201,
+      true,
+      'Return order created successfully',
+      result
+    );
+  } catch (error) {
+    console.error('Create return order error:', error);
+    return generateResponse(
+      res,
+      500,
+      false,
+      error.message || 'Failed to create return order',
+      null
+    );
   }
 };
+
 
 export const getMyReturnOrders = async (req, res, next) => {
   try {
@@ -45,6 +48,7 @@ export const getMyReturnOrders = async (req, res, next) => {
     return next(err);
   }
 };
+
 
 export const getMyReturnOrderById = async (req, res, next) => {
   try {

@@ -12,22 +12,26 @@ import {
 
 const router = express.Router();
 
-// ✅ up to 10 packages, up to 6 images each (one request)
+// up to 10 packages, up to 6 images each (one request)
 const barcodeFields = Array.from({ length: 10 }).map((_, i) => ({
   name: `barcode_${i}`,
   maxCount: 6,
 }));
 
 // CREATE
-router.post("/", verifyToken, userMiddleware, multerUpload(barcodeFields), createReturnOrder);
+router.post(
+  '/',
+  verifyToken,
+  multerUpload([{ name: 'barcodeImages', maxCount: 20 }]),
+  createReturnOrder
+);
 
 // LIST + DETAILS
 router.get("/", verifyToken, userMiddleware, getMyReturnOrders);
 router.get("/:id", verifyToken, getMyReturnOrderById);
 
-// ✅ UPDATE: accept multipart + files too (while pending)
+// UPDATE: accept multipart + files too (while pending)
 router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), updateMyReturnOrder);
-
 
 // DRIVER: update order status
 router.put(
