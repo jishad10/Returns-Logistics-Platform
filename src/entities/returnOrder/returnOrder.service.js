@@ -463,3 +463,54 @@ export const getAllReviewsService = async ({ page = 1, limit = 10 }) => {
     },
   };
 };
+
+export const adminGetPickupHistoryService = async ({
+  page = 1,
+  limit = 10,
+  status,
+  search
+}) => {
+  page = Number(page);
+  limit = Number(limit);
+
+  const filter = {
+    status: { $ne: "PENDING" } // ✅ everything except pending
+  };
+
+  // optional filter by status
+  if (status) filter.status = status;
+
+  // optional simple search (name/email/phone)
+  if (search) {
+    const re = new RegExp(search, "i");
+    filter.$or = [
+      { firstName: re },
+      { lastName: re },
+      { email: re },
+      { phone: re }
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [data, totalData] = await Promise.all([
+    ReturnOrder.find(filter)
+      .sort({ updatedAt: -1 }) // ✅ latest first (status updates)
+      .skip(skip)
+      .limit(limit),
+    ReturnOrder.countDocuments(filter)
+  ]);
+
+  const totalPages = Math.ceil(totalData / limit);
+
+  return {
+    data,
+    pagination: {
+      currentPage: page,
+      totalPages,
+      totalData,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1
+    }
+  };
+};

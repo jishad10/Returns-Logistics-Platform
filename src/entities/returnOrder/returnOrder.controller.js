@@ -6,7 +6,8 @@ import {
   updateMyReturnOrderService,
   addReviewToReturnOrderService ,
   getAllReviewsService ,
-  driverUpdateReturnOrderStatusService
+  driverUpdateReturnOrderStatusService,
+  adminGetPickupHistoryService
 } from "./returnOrder.service.js";
 
 
@@ -161,6 +162,15 @@ export const getAllReviews = async (req, res, next) => {
   try {
     const result = await getAllReviewsService(req.query);
     return generateResponse(res, 200, true, "All reviews", result);
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const adminGetPickupHistory = async (req, res, next) => {
+  try {
+    const result = await adminGetPickupHistoryService(req.query);
+    return generateResponse(res, 200, true, "Pickup history", result);
   } catch (err) {
     return next(err);
   }
