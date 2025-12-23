@@ -1,5 +1,5 @@
 import express from "express";
-import { verifyToken, userMiddleware,driverMiddleware } from "../../core/middlewares/authMiddleware.js";
+import { verifyToken, userMiddleware,driverMiddleware,adminMiddleware } from "../../core/middlewares/authMiddleware.js";
 import { multerUpload } from "../../core/middlewares/multer.js";
 import {
   createReturnOrder,
@@ -8,7 +8,8 @@ import {
   updateMyReturnOrder,
   addReviewToMyReturnOrder ,
   driverUpdateReturnOrderStatus,
-  getAllReviews
+  getAllReviews,
+  adminGetPickupHistory 
 } from "./returnOrder.controller.js";
 
 const router = express.Router();
@@ -20,6 +21,7 @@ const barcodeFields = Array.from({ length: 10 }).map((_, i) => ({
 }));
 
 router.get("/reviews", getAllReviews);
+router.get("/admin/pickup-history", verifyToken, adminMiddleware, adminGetPickupHistory);
 
 // CREATE
 router.post(
