@@ -7,7 +7,8 @@ import {
   addReviewToReturnOrderService ,
   getAllReviewsService ,
   driverUpdateReturnOrderStatusService,
-  adminGetPickupHistoryService
+  adminGetPickupHistoryService,
+  adminGetPickupByIdService 
 } from "./returnOrder.service.js";
 
 
@@ -167,11 +168,24 @@ export const getAllReviews = async (req, res, next) => {
   }
 };
 
+
 export const adminGetPickupHistory = async (req, res, next) => {
   try {
+    const { id } = req.query;
+
+    // ✅ SINGLE pickup details mode
+    if (id) {
+      const order = await adminGetPickupByIdService(id);
+      return generateResponse(res, 200, true, "Pickup details", order);
+    }
+
+    // ✅ LIST mode
     const result = await adminGetPickupHistoryService(req.query);
     return generateResponse(res, 200, true, "Pickup history", result);
   } catch (err) {
+    if (err.message === "Pickup not found" || err.message === "Order not found") {
+      return generateResponse(res, 404, false, err.message, null);
+    }
     return next(err);
   }
 };

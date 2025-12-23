@@ -514,3 +514,16 @@ export const adminGetPickupHistoryService = async ({
     }
   };
 };
+
+
+export const adminGetPickupByIdService = async (orderId) => {
+  if (!mongoose.Types.ObjectId.isValid(orderId)) throw new Error("Pickup not found");
+
+  const order = await ReturnOrder.findById(orderId).populate(
+    "user",
+    "firstName lastName email phone"
+  );
+
+  if (!order) throw new Error("Pickup not found");
+  return order;
+};
