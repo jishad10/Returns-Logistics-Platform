@@ -227,3 +227,82 @@ export const getRecentTransactionByIdService = async (userId) => {
   const result = await User.aggregate(pipeline);
   return result[0] || null;
 };
+
+export const getMembershipsService = async ({ page = 1, limit = 10, search, status, planId }) => {
+  const p = Math.max(parseInt(page), 1);
+  const l = Math.max(parseInt(limit), 1);
+
+  const match = {
+    "subscription.planId": { $ne: null }
+  };
+
+  // filter active/inactive (based on hasActiveSubscription)
+  if (status === "active") match.hasActiveSubscription = true;
+  if (status === "inactive") match.hasActiveSubscription = false;
+
+  // filter by planId
+  if (planId && mongoose.Types.ObjectId.isValid(planId)) {
+    match["subscription.planId"] = new mongoose.Types.ObjectId(planId);
+  }
+
+  // search user by name/email/phone
+  if (search) {
+    const re = new RegExp(search, "i");
+    match.$or = [{ name: re }, { email: re }, { phone: re }];
+  }
+
+  const pipeline = [
+    { $match: match },
+
+    // join plan info
+    {
+      $lookup: {
+        from: "plans",
+        localField: "subscription.planId",
+        foreignField: "_id",
+        as: "plan"
+      }
+    },
+    { $unwind: { path: "$plan", preserveNullAndEmptyArrays: true } },
+
+    // latest first
+    { $sort: { "subscription.startDate": -1 } },
+
+    // pagination
+    { $skip: (p - 1) * l },
+    { $limit: l },
+
+    // shape output for UI table
+    {
+      $project: {
+        _id: 1,
+        name: 1,
+        email: 1,
+        phone: 1,
+        hasActiveSubscription: 1,
+        startDate: "$subscription.startDate",
+        endDate: "$subscription.endDate",
+        membershipType: {
+          $ifNull: ["$plan.title", "$plan.name"]
+        },
+        billingCycle: "$plan.billingCycle",
+        price: "$plan.price",
+      }
+    }
+  ];
+
+  const [items, total] = await Promise.all([
+    User.aggregate(pipeline),
+    User.countDocuments(match)
+  ]);
+
+  return {
+    items,
+    pagination: {
+      page: p,
+      limit: l,
+      total,
+      pages: Math.ceil(total / l)
+    }
+  };
+};
