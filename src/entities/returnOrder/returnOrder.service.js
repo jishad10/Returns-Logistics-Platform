@@ -527,3 +527,99 @@ export const adminGetPickupByIdService = async (orderId) => {
   if (!order) throw new Error("Pickup not found");
   return order;
 };
+
+
+export const getPendingReturnOrdersAdminService = async ({
+  zipCode,
+  street,
+  city,
+  search,
+  page,
+  limit
+}) => {
+  const matchStage = {
+    status: "PENDING",
+    paymentStatus: "PAID"
+  };
+
+  // Address filters
+  if (zipCode) {
+    matchStage["customer.address.zipCode"] = zipCode;
+  }
+
+  if (city) {
+    matchStage["customer.address.city"] = {
+      $regex: city,
+      $options: "i"
+    };
+  }
+
+  if (street) {
+    matchStage["customer.address.street"] = {
+      $regex: street,
+      $options: "i"
+    };
+  }
+
+  const pipeline = [
+    { $match: matchStage },
+
+    // 🔗 Join users collection
+    {
+      $lookup: {
+        from: "users",
+        localField: "user",
+        foreignField: "_id",
+        as: "user"
+      }
+    },
+
+    { $unwind: "$user" }
+  ];
+
+  // 🔍 Search on user fields
+  if (search) {
+    const searchRegex = new RegExp(search, "i");
+
+    pipeline.push({
+      $match: {
+        $or: [
+          { "user.firstName": searchRegex },
+          { "user.lastName": searchRegex },
+          { "user.email": searchRegex }
+        ]
+      }
+    });
+  }
+
+  // Pagination + sorting
+  pipeline.push(
+    { $sort: { createdAt: -1 } },
+    {
+      $facet: {
+        data: [
+          { $skip: (page - 1) * limit },
+          { $limit: limit }
+        ],
+        meta: [
+          { $count: "total" }
+        ]
+      }
+    }
+  );
+
+  const result = await ReturnOrder.aggregate(pipeline);
+
+  const orders = result[0]?.data || [];
+  const total = result[0]?.meta[0]?.total || 0;
+
+  return {
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    },
+    orders
+  };
+};
