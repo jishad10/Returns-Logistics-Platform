@@ -9,7 +9,8 @@ import {
   addReviewToMyReturnOrder ,
   driverUpdateReturnOrderStatus,
   getAllReviews,
-  adminGetPickupHistory 
+  adminGetPickupHistory, 
+  getPendingReturnOrdersAdmin
 } from "./returnOrder.controller.js";
 
 const router = express.Router();
@@ -22,6 +23,13 @@ const barcodeFields = Array.from({ length: 10 }).map((_, i) => ({
 
 router.get("/reviews", getAllReviews);
 router.get("/admin/pickup-history", verifyToken, adminMiddleware, adminGetPickupHistory);
+
+router.get(
+  "/admin/orders-request",
+  verifyToken,
+  adminMiddleware,
+  getPendingReturnOrdersAdmin
+);
 
 // CREATE
 router.post(

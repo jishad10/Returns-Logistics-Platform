@@ -8,7 +8,8 @@ import {
   getAllReviewsService ,
   driverUpdateReturnOrderStatusService,
   adminGetPickupHistoryService,
-  adminGetPickupByIdService 
+  adminGetPickupByIdService, 
+  getPendingReturnOrdersAdminService
 } from "./returnOrder.service.js";
 
 
@@ -187,5 +188,45 @@ export const adminGetPickupHistory = async (req, res, next) => {
       return generateResponse(res, 404, false, err.message, null);
     }
     return next(err);
+  }
+};
+
+
+export const getPendingReturnOrdersAdmin = async (req, res) => {
+  try {
+    const {
+      zipCode,
+      street,
+      city,
+      search,
+      page = 1,
+      limit = 20
+    } = req.query;
+
+    const result = await getPendingReturnOrdersAdminService({
+      zipCode,
+      street,
+      city,
+      search,
+      page: Number(page),
+      limit: Number(limit)
+    });
+
+    return generateResponse(
+      res,
+      200,
+      true,
+      "Pending return orders fetched successfully",
+      result
+    );
+  } catch (error) {
+    console.error("Admin pending return orders error:", error);
+    return generateResponse(
+      res,
+      500,
+      false,
+      "Failed to fetch pending return orders",
+      null
+    );
   }
 };
