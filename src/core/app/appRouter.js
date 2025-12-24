@@ -6,6 +6,7 @@ import planRoutes from '../../entities/plan/plan.routes.js';
 import contactRoutes from '../../entities/contact/contact.routes.js';
 import subscriptionRoutes from '../../entities/subscription/subscription.routes.js';
 import paymentRoutes from '../../entities/payment/payment.routes.js';
+import revenueRoutes from "../../entities/revenue/revenue.routes.js";
 
 const router = express.Router();
 
@@ -17,5 +18,6 @@ router.use('/v1/return-order', returnOrderRoutes);
 router.use('/v1/plan', planRoutes);
 router.use('/v1/subscription', subscriptionRoutes);
 router.use('/v1/payment', paymentRoutes);
+router.use("/v1/revenue", revenueRoutes);
 
 export default router;
