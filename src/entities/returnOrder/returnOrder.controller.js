@@ -9,7 +9,10 @@ import {
   driverUpdateReturnOrderStatusService,
   adminGetPickupHistoryService,
   adminGetPickupByIdService, 
-  getPendingReturnOrdersAdminService
+  getPendingReturnOrdersAdminService,
+  generateRouteService,
+  assignDriverToReturnOrdersService,
+  getMyAssignedReturnOrdersService
 } from "./returnOrder.service.js";
 
 
@@ -228,5 +231,92 @@ export const getPendingReturnOrdersAdmin = async (req, res) => {
       "Failed to fetch pending return orders",
       null
     );
+  }
+};
+
+
+export const generateRoute = async (req, res, next) => {
+  try {
+    const { driverId } = req.body;
+
+    if (!driverId) {
+      return generateResponse(
+        res,
+        400,
+        false,
+        "Driver ID is required",
+        null
+      );
+    }
+
+    const data = await generateRouteService(driverId);
+
+    return generateResponse(
+      res,
+      200,
+      true,
+      "Optimized route generated successfully",
+      data
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+export const assignDriverToReturnOrders = async (req, res) => {
+  try {
+    const { driverId, orderIds } = req.body;
+
+    if (!driverId || !Array.isArray(orderIds) || orderIds.length === 0) {
+      return generateResponse(
+        res,
+        400,
+        false,
+        'driverId and orderIds are required',
+        null
+      );
+    }
+
+    const result = await assignDriverToReturnOrdersService(
+      driverId,
+      orderIds,
+      req.user._id
+    );
+
+    return generateResponse(
+      res,
+      200,
+      true,
+      'Driver assigned to return orders successfully',
+      result
+    );
+  } catch (error) {
+    return generateResponse(
+      res,
+      error.statusCode || 500,
+      false,
+      error.message || 'Failed to assign driver',
+      null
+    );
+  }
+};
+
+
+export const getMyAssignedReturnOrders = async (req, res, next) => {
+  try {
+    const driverId = req.user.id;
+
+    const data = await getMyAssignedReturnOrdersService(driverId);
+
+    return generateResponse(
+      res,
+      200,
+      true,
+      "Assigned return orders fetched successfully",
+      data
+    );
+  } catch (error) {
+    next(error);
   }
 };
