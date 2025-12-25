@@ -161,42 +161,8 @@ export const getDashboardReturnOrdersService = async ({
     ReturnOrder.countDocuments(match)
   ]);
 
-  // Recent 5 (latest first)
-  const recentOrders = await ReturnOrder.aggregate([
-    { $match: match },
-    { $sort: { createdAt: -1 } },
-    { $limit: 5 },
-    {
-      $lookup: {
-        from: "users",
-        localField: "user",
-        foreignField: "_id",
-        as: "user"
-      }
-    },
-    { $unwind: "$user" },
-    {
-      $project: {
-        _id: 1,
-        status: 1,
-        paymentStatus: 1,
-        createdAt: 1,
-        stores: 1,
-        pricing: 1,
-        customer: 1,
-        user: {
-          _id: "$user._id",
-          firstName: "$user.firstName",
-          lastName: "$user.lastName",
-          email: "$user.email"
-        }
-      }
-    }
-  ]);
-
   return {
     totalOrders,
-    recentOrders,
     items,
     pagination: {
       page: p,
