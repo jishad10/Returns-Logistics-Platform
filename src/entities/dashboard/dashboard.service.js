@@ -1,6 +1,7 @@
 import User from "../auth/auth.model.js";
 import RoleType from "../../lib/types.js";
 import Payment from "../payment/payment.model.js";
+import ReturnOrder from "../returnOrder/returnOrder.model.js";
 
 
 export const getDashboardTotalsService = async () => {
@@ -88,5 +89,122 @@ export const getDashboardGrowthService = async ({ year }) => {
   return {
     year: y,
     items: months
+  };
+};
+
+
+// NEW: admin return orders overview
+export const getDashboardReturnOrdersService = async ({
+  page = 1,
+  limit = 10,
+  status,
+  search
+}) => {
+  const p = Math.max(parseInt(page), 1);
+  const l = Math.max(parseInt(limit), 1);
+
+  const match = {};
+  if (status) match.status = status;
+
+  // Simple text search on customer name/email/phone
+  if (search) {
+    const re = new RegExp(search, "i");
+    match.$or = [
+      { "customer.firstName": re },
+      { "customer.lastName": re },
+      { "customer.email": re },
+      { "customer.phone": re }
+    ];
+  }
+
+  // Main paginated list with user info
+  const pipeline = [
+    { $match: match },
+    { $sort: { createdAt: -1 } },
+    { $skip: (p - 1) * l },
+    { $limit: l },
+    {
+      $lookup: {
+        from: "users",
+        localField: "user",
+        foreignField: "_id",
+        as: "user"
+      }
+    },
+    { $unwind: "$user" },
+    {
+      $project: {
+        _id: 1,
+        status: 1,
+        paymentStatus: 1,
+        createdAt: 1,
+        updatedAt: 1,
+        stores: 1,
+        pricing: 1,
+        options: 1,
+        customer: 1,
+        review: 1,
+        user: {
+          _id: "$user._id",
+          firstName: "$user.firstName",
+          lastName: "$user.lastName",
+          email: "$user.email",
+          phone: "$user.phone",
+          role: "$user.role"
+        }
+      }
+    }
+  ];
+
+  const [items, totalOrders] = await Promise.all([
+    ReturnOrder.aggregate(pipeline),
+    ReturnOrder.countDocuments(match)
+  ]);
+
+  // Recent 5 (latest first)
+  const recentOrders = await ReturnOrder.aggregate([
+    { $match: match },
+    { $sort: { createdAt: -1 } },
+    { $limit: 5 },
+    {
+      $lookup: {
+        from: "users",
+        localField: "user",
+        foreignField: "_id",
+        as: "user"
+      }
+    },
+    { $unwind: "$user" },
+    {
+      $project: {
+        _id: 1,
+        status: 1,
+        paymentStatus: 1,
+        createdAt: 1,
+        stores: 1,
+        pricing: 1,
+        customer: 1,
+        user: {
+          _id: "$user._id",
+          firstName: "$user.firstName",
+          lastName: "$user.lastName",
+          email: "$user.email"
+        }
+      }
+    }
+  ]);
+
+  return {
+    totalOrders,
+    recentOrders,
+    items,
+    pagination: {
+      page: p,
+      limit: l,
+      total: totalOrders,
+      pages: Math.ceil(totalOrders / l),
+      hasNextPage: p * l < totalOrders,
+      hasPrevPage: p > 1
+    }
   };
 };
