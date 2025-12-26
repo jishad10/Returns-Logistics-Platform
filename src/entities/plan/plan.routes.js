@@ -1,5 +1,5 @@
 import express from "express";
-import { verifyToken, adminMiddleware } from "../../core/middlewares/authMiddleware.js";
+import { verifyToken, superAdminOrAdminMiddleware } from "../../core/middlewares/authMiddleware.js";
 import {
   createPlanController,
   getPlansController,
@@ -13,16 +13,16 @@ import {
 
 const router = express.Router();
 
-router.get("/recent-transactions",verifyToken,adminMiddleware,getRecentTransactionsController);
+router.get("/recent-transactions",verifyToken, superAdminOrAdminMiddleware, getRecentTransactionsController);
 
-router.get("/recent-transactions/:id",verifyToken,adminMiddleware,getRecentTransactionByIdController);
+router.get("/recent-transactions/:id",verifyToken,superAdminOrAdminMiddleware, getRecentTransactionByIdController);
 
-router.post("/", verifyToken, adminMiddleware, createPlanController);
+router.post("/", verifyToken, superAdminOrAdminMiddleware, createPlanController);
 router.get("/", getPlansController);
-router.get("/memberships",verifyToken,adminMiddleware,getMembershipsController);
+router.get("/memberships", verifyToken, superAdminOrAdminMiddleware, getMembershipsController);
 
-router.get("/:id", verifyToken, adminMiddleware, getPlanByIdController);
-router.put("/:id", verifyToken, adminMiddleware, updatePlanController);
-router.delete("/:id", verifyToken, adminMiddleware, deletePlanController);
+router.get("/:id", verifyToken, superAdminOrAdminMiddleware, getPlanByIdController);
+router.put("/:id", verifyToken, superAdminOrAdminMiddleware, updatePlanController);
+router.delete("/:id", verifyToken, superAdminOrAdminMiddleware, deletePlanController);
 
 export default router;
