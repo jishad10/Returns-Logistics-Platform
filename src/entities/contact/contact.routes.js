@@ -7,7 +7,7 @@ import {
   updateContact,
   deleteContact,
 } from './contact.controller.js';
-import { verifyToken, adminMiddleware } from '../../core/middlewares/authMiddleware.js';
+import { verifyToken, superAdminOrAdminMiddleware } from '../../core/middlewares/authMiddleware.js';
 
 const router = express.Router();
 
@@ -15,9 +15,9 @@ const router = express.Router();
 router.post('/', createContact);
 
 // Admin: manage contacts
-router.get('/', verifyToken, adminMiddleware, getContacts);
-router.get('/:id', verifyToken, adminMiddleware, getContactById);
-router.put('/:id', verifyToken, adminMiddleware, updateContact);
-router.delete('/:id', verifyToken, adminMiddleware, deleteContact);
+router.get('/', verifyToken, superAdminOrAdminMiddleware, getContacts);
+router.get('/:id', verifyToken, superAdminOrAdminMiddleware, getContactById);
+router.put('/:id', verifyToken, superAdminOrAdminMiddleware, updateContact);
+router.delete('/:id', verifyToken, superAdminOrAdminMiddleware, deleteContact);
 
 export default router;

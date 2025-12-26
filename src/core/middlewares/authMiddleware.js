@@ -87,6 +87,15 @@ const userAdminMiddleware = (req, res, next) => {
   next();
 };
 
+const superAdminOrAdminMiddleware = (req, res, next) => {
+  const { role } = req.user || {};
 
-export{ userMiddleware, driverMiddleware, adminMiddleware,  userAdminMiddleware };
+  if (![RoleType.SUPER_ADMIN, RoleType.ADMIN].includes(role))
+ {
+    return generateResponse(res, 403, false, 'Super Admin or Admin access only', null);
+  }
+  next();
+};
 
+
+export{ userMiddleware, driverMiddleware, adminMiddleware,  userAdminMiddleware, superAdminOrAdminMiddleware };

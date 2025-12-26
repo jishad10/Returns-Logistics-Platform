@@ -1,5 +1,5 @@
 import express from "express";
-import { verifyToken, userMiddleware,driverMiddleware,adminMiddleware } from "../../core/middlewares/authMiddleware.js";
+import { verifyToken, userMiddleware, driverMiddleware, superAdminOrAdminMiddleware } from "../../core/middlewares/authMiddleware.js";
 import { multerUpload } from "../../core/middlewares/multer.js";
 import {
   createReturnOrder,
@@ -25,26 +25,26 @@ const barcodeFields = Array.from({ length: 10 }).map((_, i) => ({
 }));
 
 router.get("/reviews", getAllReviews);
-router.get("/admin/pickup-history", verifyToken, adminMiddleware, adminGetPickupHistory);
+router.get("/admin/pickup-history", verifyToken, superAdminOrAdminMiddleware, adminGetPickupHistory);
 
 
 router.post(
   "/generate",
-  verifyToken, adminMiddleware,
+  verifyToken, superAdminOrAdminMiddleware,
   generateRoute
 );
 
 router.get(
   "/admin/orders-request",
   verifyToken,
-  adminMiddleware,
+  superAdminOrAdminMiddleware,
   getPendingReturnOrdersAdmin
 );
 
 router.put(
   '/assign-driver',
   verifyToken,
-  adminMiddleware,
+  superAdminOrAdminMiddleware,
   assignDriverToReturnOrders
 );
 
@@ -73,7 +73,7 @@ router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), upd
 
 // DRIVER: update order status
 router.put(
-  "/:id/driver-status",verifyToken,driverMiddleware,driverUpdateReturnOrderStatus);
+  "/:id/driver-status", verifyToken, driverMiddleware, driverUpdateReturnOrderStatus);
 
 // USER review (only after completed)
 router.post("/:id/review", verifyToken, userMiddleware, addReviewToMyReturnOrder);

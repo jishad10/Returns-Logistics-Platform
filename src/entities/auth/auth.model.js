@@ -68,7 +68,7 @@ const UserSchema = new mongoose.Schema(
     role: {
       type: String,
       default: RoleType.USER,
-      enum: [RoleType.USER, RoleType.ADMIN, RoleType.DRIVER]
+      enum: [RoleType.USER, RoleType.ADMIN, RoleType.DRIVER, RoleType.SUPER_ADMIN]
     },
 
     //  Driver approval workflow
