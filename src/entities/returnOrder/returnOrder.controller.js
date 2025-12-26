@@ -12,7 +12,8 @@ import {
   getPendingReturnOrdersAdminService,
   generateRouteService,
   assignDriverToReturnOrdersService,
-  getMyAssignedReturnOrdersService
+  getMyAssignedReturnOrdersService,
+  getReturnOrderDetailsService
 } from "./returnOrder.service.js";
 
 
@@ -68,6 +69,36 @@ export const getMyReturnOrderById = async (req, res, next) => {
     return next(err);
   }
 };
+
+
+export const getReturnOrderDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const order = await getReturnOrderDetailsService(id);
+
+    return generateResponse(
+      res,
+      200,
+      true,
+      "Return order details",
+      order
+    );
+  } catch (error) {
+    if (error.message === "Return order not found") {
+      return generateResponse(res, 404, false, error.message, null);
+    }
+
+    return generateResponse(
+      res,
+      500,
+      false,
+      "Internal server error",
+      error.message
+    );
+  }
+};
+
 
 export const updateMyReturnOrder = async (req, res, next) => {
   try {

@@ -2,7 +2,6 @@ import { multerUpload } from '../../core/middlewares/multer.js';
 import {
   getAllUsersController,
   getAllAdminsController,
-  getAllSelleresController,
   createAvatarController,
   updateAvatarProfileController,
   deleteAvatarController,
@@ -20,7 +19,8 @@ import {
   adminDeleteUserController,
   getDriverRequestsController,
   approveDriverController,
-  rejectDriverController
+  rejectDriverController,
+  getAllDriversController
 } from './user.controller.js';
 import {
   superAdminOrAdminMiddleware,
@@ -34,10 +34,10 @@ const router = express.Router();
 router.get('/all-users', verifyToken, superAdminOrAdminMiddleware, getAllUsersController);
 router.get('/all-admins', verifyToken, superAdminOrAdminMiddleware, getAllAdminsController);
 router.get(
-  '/all-sellers',
+  '/all-drivers',
   verifyToken,
   superAdminOrAdminMiddleware,
-  getAllSelleresController
+  getAllDriversController
 );
 
 // Driver management (admin)

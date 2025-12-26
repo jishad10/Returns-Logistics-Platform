@@ -13,7 +13,9 @@ import {
   getPendingReturnOrdersAdmin,
   generateRoute,
   assignDriverToReturnOrders,
-  getMyAssignedReturnOrders
+  getMyAssignedReturnOrders,
+  getReturnOrderDetails,
+
 } from "./returnOrder.controller.js";
 
 const router = express.Router();
@@ -66,7 +68,12 @@ router.post(
 
 // LIST + DETAILS
 router.get("/", verifyToken, userMiddleware, getMyReturnOrders);
+
 router.get("/:id", verifyToken, getMyReturnOrderById);
+
+
+router.get("/see-details/:id", getReturnOrderDetails);
+
 
 // UPDATE: accept multipart + files too (while pending)
 router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), updateMyReturnOrder);
