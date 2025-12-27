@@ -47,19 +47,24 @@ export const getAllAdmins = async ({ page = 1, limit = 10, search, date }) => {
 
 /* ===================== DRIVERS ===================== */
 
-export const getAllSellers = async ({ page = 1, limit = 10, search, date }) => {
+export const getAllDrivers = async ({ page = 1, limit = 10, search, date }) => {
   const filter = createFilter(search, date);
+
   filter.role = RoleType.DRIVER;
+  filter.driverRequestStatus = "APPROVED"; 
 
   const totalDrivers = await User.countDocuments(filter);
-  const sellers = await User.find(filter)
-    .select('-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires')
+
+  const drivers = await User.find(filter)
+    .select(
+      '-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires'
+    )
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
     .limit(limit);
 
   return {
-    sellers,
+    drivers,
     paginationInfo: createPaginationInfo(page, limit, totalDrivers)
   };
 };

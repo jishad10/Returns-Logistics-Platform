@@ -3,7 +3,6 @@ import mongoose from 'mongoose';
 import {
   getAllUsers,
   getAllAdmins,
-  getAllSellers,
   getUserById,
   updateUser,
   deleteUser,
@@ -28,10 +27,11 @@ import {
   adminUpdateUser,
   adminDeleteUser,
 
-  // ✅ driver approval (NEW)
+  // driver approval (NEW)
   getDriverRequests,
   approveDriver,
-  rejectDriver
+  rejectDriver,
+  getAllDrivers
 } from './user.service.js';
 import ReturnOrder from '../returnOrder/returnOrder.model.js';
 
@@ -73,17 +73,17 @@ export const getAllAdminsController = async (req, res) => {
   }
 };
 
-export const getAllSelleresController = async (req, res) => {
+export const getAllDriversController = async (req, res) => {
   try {
     const { page, limit, search, date } = req.query;
-    const { sellers, paginationInfo } = await getAllSellers({
+    const { drivers, paginationInfo } = await getAllDrivers({
       page,
       limit,
       search,
       date
     });
     generateResponse(res, 200, true, 'Drivers fetched successfully', {
-      sellers,
+      drivers,
       paginationInfo
     });
   } catch {

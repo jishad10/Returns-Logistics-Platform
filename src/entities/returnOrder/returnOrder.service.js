@@ -217,6 +217,22 @@ export const getMyReturnOrderByIdService = async (userId, orderId) => {
   return order;
 };
 
+
+
+export const getReturnOrderDetailsService = async (orderId) => {
+  const order = await ReturnOrder.findById(orderId)
+    .populate("user", "firstName lastName email phone")
+    .populate("assignedDriver", "firstName lastName email phone")
+    .lean();
+
+  if (!order) {
+    throw new Error("Return order not found");
+  }
+
+  return order;
+};
+
+
 // ─────────────────────────────
 // UPDATE (TEXT + FILES) while PENDING
 // ─────────────────────────────
