@@ -754,7 +754,7 @@ export const assignDriverToReturnOrdersService = async (
     _id: driverId,
     role: RoleType.DRIVER,
     driverRequestStatus: 'APPROVED'
-  });
+  }).select('firstName lastName email phone');
 
   if (!driver) {
     throw {
@@ -794,17 +794,33 @@ export const assignDriverToReturnOrdersService = async (
 
   const bulkResult = await ReturnOrder.bulkWrite(bulkOps);
 
-  // 4️⃣ Return enriched response
+  // 4️⃣ Re-fetch populated orders
+  const populatedOrders = await ReturnOrder.find({
+    _id: { $in: validOrderIds }
+  })
+    .populate({
+      path: 'assignedDriver',
+      select: 'firstName lastName email phone'
+    })
+    .select(
+      '_id status assignmentStatus assignedAt pricing customer.firstName customer.lastName customer.phone stores'
+    )
+    .sort({ assignedAt: -1 });
+
+  // 5️⃣ Final response
   return {
     assignedDriver: {
       id: driver._id,
-      name: `${driver.firstName} ${driver.lastName}`
+      name: `${driver.firstName} ${driver.lastName}`,
+      email: driver.email,
+      phone: driver.phone
     },
-    assignedOrderIds: validOrderIds,
+    orders: populatedOrders,
     matchedOrders: validOrderIds.length,
     modifiedCount: bulkResult.modifiedCount
   };
 };
+
 
 
 export const getMyAssignedReturnOrdersService = async (driverId) => {
