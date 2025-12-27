@@ -20,7 +20,9 @@ import {
   getDriverRequestsController,
   approveDriverController,
   rejectDriverController,
-  getAllDriversController
+  getAllDriversController,
+  getDriverStatsController,
+  getMyDriverStatsController
 } from './user.controller.js';
 import {
   superAdminOrAdminMiddleware,
@@ -44,7 +46,14 @@ router.get(
 router.get("/driver-requests", verifyToken, superAdminOrAdminMiddleware, getDriverRequestsController);
 router.put("/driver/:id/approve", verifyToken, superAdminOrAdminMiddleware, approveDriverController);
 router.put("/driver/:id/reject", verifyToken, superAdminOrAdminMiddleware, rejectDriverController);
-// user
+
+
+
+// For logged-in driver to see their own stats
+router.get('/driver/my-stats', verifyToken, getMyDriverStatsController);
+// For admin to see any driver's stats
+router.get('/driver/:id/stats', verifyToken, superAdminOrAdminMiddleware, getDriverStatsController);
+
 // user
 router.get('/me', verifyToken, getUserProfileController);
 router.put(

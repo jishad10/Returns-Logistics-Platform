@@ -2,6 +2,7 @@ import { createFilter, createPaginationInfo } from '../../lib/pagination.js';
 import cloudinary, { cloudinaryUpload } from '../../lib/cloudinaryUpload.js';
 import User from '../auth/auth.model.js';
 import RoleType from '../../lib/types.js';
+import ReturnOrder from '../returnOrder/returnOrder.model.js';
 import fs from 'fs';
 
 const sanitizeName = (user) => {
@@ -68,6 +69,45 @@ export const getAllDrivers = async ({ page = 1, limit = 10, search, date }) => {
     paginationInfo: createPaginationInfo(page, limit, totalDrivers)
   };
 };
+
+
+/* ===================== DRIVER STATS ===================== */
+
+export const getDriverStats = async (driverId) => {
+  const driver = await User.findById(driverId);
+  if (!driver) throw new Error('Driver not found');
+  if (driver.role !== RoleType.DRIVER) throw new Error('User is not a driver');
+
+  // Count completed trips (status = 'COMPLETED')
+  const completedTrips = await ReturnOrder.countDocuments({
+    assignedDriver: driverId,
+    status: 'COMPLETED'
+  });
+
+  // Count total assigned trips (all statuses)
+  const totalAssignedTrips = await ReturnOrder.countDocuments({
+    assignedDriver: driverId
+  });
+
+  // Count trips by status
+  const tripsByStatus = await ReturnOrder.aggregate([
+    { $match: { assignedDriver: driver._id } },
+    { $group: { _id: '$status', count: { $sum: 1 } } }
+  ]);
+
+  const stats = {
+    completedTrips,
+    totalAssignedTrips,
+    tripsByStatus: tripsByStatus.reduce((acc, item) => {
+      acc[item._id] = item.count;
+      return acc;
+    }, {})
+  };
+
+  return stats;
+};
+
+
 
 /* ===== DRIVER REQUEST MANAGEMENT (ADMIN) ===== */
 
