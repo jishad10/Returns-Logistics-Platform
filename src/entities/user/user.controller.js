@@ -31,7 +31,8 @@ import {
   getDriverRequests,
   approveDriver,
   rejectDriver,
-  getAllDrivers
+  getAllDrivers,
+  getDriverStats
 } from './user.service.js';
 import ReturnOrder from '../returnOrder/returnOrder.model.js';
 
@@ -362,5 +363,45 @@ export const deleteUserPDFController = async (req, res) => {
     generateResponse(res, 200, true, 'PDF deleted successfully', user);
   } catch {
     generateResponse(res, 500, false, 'Failed to delete PDF', null);
+  }
+};
+
+
+/* ===================== DRIVER STATS ===================== */
+
+export const getMyDriverStatsController = async (req, res) => {
+  try {
+    const driverId = req.user._id;
+    
+    const stats = await getDriverStats(driverId);
+
+    generateResponse(res, 200, true, 'Driver stats fetched successfully', stats);
+  } catch (error) {
+    generateResponse(
+      res,
+      500,
+      false,
+      error.message || 'Failed to fetch driver stats',
+      null
+    );
+  }
+};
+
+// For admin to get any driver's stats by ID
+export const getDriverStatsController = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const stats = await getDriverStats(id);
+
+    generateResponse(res, 200, true, 'Driver stats fetched successfully', stats);
+  } catch (error) {
+    generateResponse(
+      res,
+      500,
+      false,
+      error.message || 'Failed to fetch driver stats',
+      null
+    );
   }
 };

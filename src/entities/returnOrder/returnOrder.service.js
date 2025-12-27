@@ -836,3 +836,16 @@ export const getMyAssignedReturnOrdersService = async (driverId) => {
 
   return orders;
 };
+
+
+
+
+// // Count how many completed return orders a driver has done
+// export const getDriverCompletedTripsCountService = async (driverId) => {
+//   const totalCompletedTrips = await ReturnOrder.countDocuments({
+//     assignedDriver: driverId,
+//     status: "COMPLETED",
+//   });
+
+//   return { totalCompletedTrips };
+// };
