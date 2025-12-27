@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import { cloudinaryUpload } from "../../lib/cloudinaryUpload.js";
 import axios from "axios";
 import RoleType from "../../lib/types.js";
+import sendEmail from "../../lib/sendEmail.js";
+import { returnOrderCreatedTemplate } from "../../lib/returnOrderEmail.js";
 
 // helpers
 const toBool = v => v === true || v === 'true' || v === 1 || v === '1';
@@ -159,10 +161,27 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
       { session }
     );
 
+    const createdOrder = returnOrder[0];
+
     await session.commitTransaction();
     session.endSession();
 
-    return returnOrder[0];
+    // Send confirmation email (non-blocking for main flow)
+    try {
+      const to = parsedCustomer.email;
+      if (to) {
+        const html = returnOrderCreatedTemplate(createdOrder);
+        await sendEmail({
+          to,
+          subject: "Your return order has been created",
+          html,
+        });
+      }
+    } catch (emailError) {
+      console.error("Failed to send return order email:", emailError);
+    }
+
+    return createdOrder;
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
