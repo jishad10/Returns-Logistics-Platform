@@ -23,7 +23,7 @@ import {
   rejectDriverController
 } from './user.controller.js';
 import {
-  adminMiddleware,
+  superAdminOrAdminMiddleware,
   verifyToken
 } from '../../core/middlewares/authMiddleware.js';
 import express from 'express';
@@ -31,19 +31,19 @@ import express from 'express';
 const router = express.Router();
 
 // Admin dashboard
-router.get('/all-users', verifyToken, adminMiddleware, getAllUsersController);
-router.get('/all-admins', verifyToken, adminMiddleware, getAllAdminsController);
+router.get('/all-users', verifyToken, superAdminOrAdminMiddleware, getAllUsersController);
+router.get('/all-admins', verifyToken, superAdminOrAdminMiddleware, getAllAdminsController);
 router.get(
   '/all-sellers',
   verifyToken,
-  adminMiddleware,
+  superAdminOrAdminMiddleware,
   getAllSelleresController
 );
 
 // Driver management (admin)
-router.get("/driver-requests", verifyToken, adminMiddleware, getDriverRequestsController);
-router.put("/driver/:id/approve", verifyToken, adminMiddleware, approveDriverController);
-router.put("/driver/:id/reject", verifyToken, adminMiddleware, rejectDriverController);
+router.get("/driver-requests", verifyToken, superAdminOrAdminMiddleware, getDriverRequestsController);
+router.put("/driver/:id/approve", verifyToken, superAdminOrAdminMiddleware, approveDriverController);
+router.put("/driver/:id/reject", verifyToken, superAdminOrAdminMiddleware, rejectDriverController);
 // user
 // user
 router.get('/me', verifyToken, getUserProfileController);
@@ -105,9 +105,9 @@ router.put(
 router.delete('/upload-file', verifyToken, deleteUserPDFController);
 
 // admin user management
-router.get('/:id', verifyToken, adminMiddleware, adminGetUserByIdController);
-router.put('/:id', verifyToken, adminMiddleware, adminUpdateUserController);
-router.delete('/:id', verifyToken, adminMiddleware, adminDeleteUserController);
+router.get('/:id', verifyToken, superAdminOrAdminMiddleware, adminGetUserByIdController);
+router.put('/:id', verifyToken, superAdminOrAdminMiddleware, adminUpdateUserController);
+router.delete('/:id', verifyToken, superAdminOrAdminMiddleware, adminDeleteUserController);
 
 export default router;
 

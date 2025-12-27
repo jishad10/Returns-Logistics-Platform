@@ -1,10 +1,12 @@
 import User from './auth.model.js';
 import jwt from 'jsonwebtoken';
-import { refreshTokenSecrete, emailExpires } from '../../core/config/config.js';
+import { refreshTokenSecrete, accessTokenSecrete, emailExpires, accessTokenExpires, refreshTokenExpires } from '../../core/config/config.js';
 import sendEmail from '../../lib/sendEmail.js';
 import verificationCodeTemplate from '../../lib/emailTemplates.js';
 import RoleType from '../../lib/types.js';
 import { cloudinaryUpload } from '../../lib/cloudinaryUpload.js';
+import Team from '../team/team.model.js';
+import bcrypt from "bcrypt";
 
 // USER Register
 export const registerUserService = async ({ firstName, lastName, email, password, phone, pickupAddress }) => {
@@ -103,42 +105,120 @@ export const registerDriverService = async ({
 
 
 export const loginUserService = async ({ email, password }) => {
-  if (!email || !password) {
-    throw new Error('Email and password are required');
+  if (!email || !password) throw new Error("Email and password are required");
+
+  let account = null;
+  let accountType = null;
+
+  // --- CHECK USER MODEL (USER + SUPER_ADMIN) ---
+  account = await User.findOne({ email }).select("+password");
+
+  if (account) {
+    if (account.role === "SUPER_ADMIN") accountType = "SUPER_ADMIN";
+    else if (account.role === "USER") accountType = "USER";
+    else if (account.role === "DRIVER") accountType = "DRIVER";
+    else accountType = "ADMIN";
   }
 
-  const user = await User.findOne({ email }).select(
-    '_id firstName lastName email role profileImage drivingLicense driverRequestStatus'
-  );
-  if (!user) {
-    throw new Error('User not found');
+  // --- CHECK TEAM MODEL (ADMIN) ---
+  if (!account) {
+    account = await Team.findOne({ email }).select("+password");
+    if (account) accountType = "ADMIN";
   }
 
-  // ✅ BLOCK DRIVER LOGIN UNTIL ADMIN APPROVAL
-  if (
-    user.role === RoleType.DRIVER &&
-    user.driverRequestStatus !== 'APPROVED'
-  ) {
-    throw new Error('Driver not approved');
-  }
+  if (!account) throw new Error("User not found");
 
-  const isMatch = await user.comparePassword(user._id, password);
-  if (!isMatch) {
-    throw new Error('Invalid password');
-  }
+  // PASSWORD VALIDATION
+  const isMatch = await bcrypt.compare(password, account.password);
+  if (!isMatch) throw new Error("Invalid password");
 
-  const payload = { _id: user._id, role: user.role };
-
-  const data = {
-    user,
-    accessToken: user.generateAccessToken(payload)
+  // JWT PAYLOAD
+  const payload = {
+    _id: account._id,
+    role: accountType,
+    permissions: accountType === "ADMIN" ? account.permissions : [],
   };
 
-  user.refreshToken = user.generateRefreshToken(payload);
-  await user.save({ validateBeforeSave: false });
+  // TOKENS
+  const accessToken = jwt.sign(payload, accessTokenSecrete, {
+    expiresIn: accessTokenExpires,
+  });
 
-  return data;
+  const refreshToken = jwt.sign(payload, refreshTokenSecrete, {
+    expiresIn: refreshTokenExpires,
+  });
+
+  // SAVE REFRESH TOKEN FOR USER + SUPER_ADMIN
+  if (accountType === "USER" || accountType === "SUPER_ADMIN") {
+    account.refreshToken = refreshToken;
+    await account.save();
+  }
+
+  // RESPONSE (role-based)
+  let responseUser = {
+    _id: account._id,
+    email: account.email,
+    role: accountType,
+  };
+
+  // USER + SUPER_ADMIN RESPONSE FORMAT
+  if (accountType === "USER" || accountType === "SUPER_ADMIN" || accountType === "DRIVER") {
+    responseUser.firstName = account.firstName;
+    responseUser.lastName = account.lastName;
+    responseUser.profileImage = account.profileImage || "";
+  }
+
+  // ADMIN RESPONSE FORMAT
+  if (accountType === "ADMIN") {
+    responseUser.name = account.name;
+    responseUser.permissions = account.permissions || [];
+  }
+
+  return {
+    user: responseUser,
+    accessToken,
+    refreshToken,
+  };
 };
+
+
+// export const loginUserService = async ({ email, password }) => {
+//   if (!email || !password) {
+//     throw new Error('Email and password are required');
+//   }
+
+//   const user = await User.findOne({ email }).select(
+//     '_id firstName lastName email role profileImage drivingLicense driverRequestStatus'
+//   );
+//   if (!user) {
+//     throw new Error('User not found');
+//   }
+
+//   // ✅ BLOCK DRIVER LOGIN UNTIL ADMIN APPROVAL
+//   if (
+//     user.role === RoleType.DRIVER &&
+//     user.driverRequestStatus !== 'APPROVED'
+//   ) {
+//     throw new Error('Driver not approved');
+//   }
+
+//   const isMatch = await user.comparePassword(user._id, password);
+//   if (!isMatch) {
+//     throw new Error('Invalid password');
+//   }
+
+//   const payload = { _id: user._id, role: user.role };
+
+//   const data = {
+//     user,
+//     accessToken: user.generateAccessToken(payload)
+//   };
+
+//   user.refreshToken = user.generateRefreshToken(payload);
+//   await user.save({ validateBeforeSave: false });
+
+//   return data;
+// };
 
 // (rest of the file stays as in your current version)
 

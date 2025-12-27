@@ -193,6 +193,25 @@ const ReturnOrderSchema = new Schema(
       rating: { type: Number, min: 1, max: 5, default: null },
       comment: { type: String, default: '', trim: true },
       reviewedAt: { type: Date, default: null }
+    },
+
+    assignedDriver: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true
+    },
+
+    assignedAt: {
+      type: Date,
+      default: null
+    },
+
+    assignmentStatus: {
+      type: String,
+      enum: ['UNASSIGNED', 'ASSIGNED', 'ACCEPTED', 'REJECTED'],
+      default: 'UNASSIGNED',
+      index: true
     }
   },
   { timestamps: true }
