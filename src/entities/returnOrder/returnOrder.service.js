@@ -13,6 +13,183 @@ const toNum = v => Number.isFinite(Number(v)) ? Number(v) : null;
 
 
 
+// export const createReturnOrderService = async ({ userId, body, files }) => {
+//   const session = await mongoose.startSession();
+//   session.startTransaction();
+
+//   try {
+//     /**
+//      * STORES (JSON – required)
+//      */
+//     if (!body.stores) {
+//       throw new Error('Stores is required');
+//     }
+
+//     const parsedStores = JSON.parse(body.stores);
+
+//     /**
+//      * CUSTOMER (build from form-data)
+//      */
+//     const parsedCustomer = {
+//       firstName: body.firstName,
+//       lastName: body.lastName,
+//       phone: body.phone,
+//       email: body.email,
+
+//       address: {
+//         zipCode: body.zipCode || '',
+//         street: body.street || '',
+//         city: body.city || ''
+//       },
+
+//       pickupInstructions: body.pickupInstructions || '',
+
+//       pickupLocation: {
+//         address: body.address,
+//         lat: Number(body.lat),
+//         lng: Number(body.lng),
+//         location: {
+//           type: 'Point',
+//           coordinates: [Number(body.lng), Number(body.lat)]
+//         }
+//       }
+//     };
+
+//     /**
+//      * OPTIONS (build from form-data)
+//      */
+//     const parsedOptions = {
+//       rushService: {
+//         enabled: body.rushService === 'true'
+//       },
+
+//       physicalReturnLabel: {
+//         enabled: body.physicalReturnLabel === 'true'
+//       },
+
+//       physicalReceipt: {
+//         enabled: body.physicalReceipt === 'true',
+//         creditCardLast4: body.creditCardLast4 || ''
+//       },
+
+//       returnShippingLabel: {
+//         enabled: body.returnShippingLabel === 'true',
+//         pickupAndReturnAddress: body.pickupAndReturnAddress || '',
+//         dimensions: {
+//           length: Number(body.productLength) || 0,
+//           width: Number(body.productWidth) || 0,
+//           height: Number(body.productHeight) || 0,
+//           weight: Number(body.productWeight) || 0
+//         }
+//       },
+
+//       message: {
+//         enabled: body.leaveMessage === 'true',
+//         note: body.messageNote || ''
+//       }
+//     };
+
+//     /**
+//      * Upload barcode images (if any)
+//      */
+//     if (files?.barcodeImages?.length) {
+//       let imageIndex = 0;
+
+//       for (const store of parsedStores) {
+//         for (const pkg of store.packages) {
+//           if (!pkg.barcodeImages) pkg.barcodeImages = [];
+
+//           if (files.barcodeImages[imageIndex]) {
+//             const upload = await cloudinaryUpload(
+//               files.barcodeImages[imageIndex].path,
+//               `barcode_${Date.now()}_${imageIndex}`,
+//               'return-orders/barcodes'
+//             );
+
+//             if (upload?.secure_url) {
+//               pkg.barcodeImages.push(upload.secure_url);
+//             }
+
+//             imageIndex++;
+//           }
+//         }
+//       }
+//     }
+
+//     /**
+//      * PRICING
+//      */
+//     let extraFees = 0;
+
+//     if (parsedOptions.rushService.enabled) {
+//       extraFees += FEES.RUSH_SERVICE;
+//     }
+
+//     if (parsedOptions.physicalReturnLabel.enabled) {
+//       extraFees += FEES.PHYSICAL_RETURN_LABEL;
+//     }
+
+//     if (parsedOptions.physicalReceipt.enabled) {
+//       extraFees += FEES.PHYSICAL_RECEIPT;
+//     }
+
+//     if (parsedOptions.returnShippingLabel.enabled) {
+//       extraFees += FEES.RETURN_SHIPPING_LABEL;
+//     }
+
+//     const baseAmount = 0;
+//     const totalAmount = baseAmount + extraFees;
+
+//     /**
+//      * CREATE ORDER
+//      */
+//     const returnOrder = await ReturnOrder.create(
+//       [
+//         {
+//           user: userId,
+//           customer: parsedCustomer,
+//           rushService: parsedOptions.rushService,
+//           stores: parsedStores,
+//           options: parsedOptions,
+//           pricing: {
+//             baseAmount,
+//             extraFees,
+//             totalAmount
+//           }
+//         }
+//       ],
+//       { session }
+//     );
+
+//     const createdOrder = returnOrder[0];
+
+//     await session.commitTransaction();
+//     session.endSession();
+
+//     // Send confirmation email (non-blocking for main flow)
+//     try {
+//       const to = parsedCustomer.email;
+//       if (to) {
+//         const html = returnOrderCreatedTemplate(createdOrder);
+//         await sendEmail({
+//           to,
+//           subject: "Your return order has been created",
+//           html,
+//         });
+//       }
+//     } catch (emailError) {
+//       console.error("Failed to send return order email:", emailError);
+//     }
+
+//     return createdOrder;
+//   } catch (error) {
+//     await session.abortTransaction();
+//     session.endSession();
+//     throw error;
+//   }
+// };
+
+
 export const createReturnOrderService = async ({ userId, body, files }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -64,23 +241,13 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
       },
 
       physicalReturnLabel: {
-        enabled: body.physicalReturnLabel === 'true'
+        enabled: body.physicalReturnLabel === 'true',
+        labelFiles: []
       },
 
       physicalReceipt: {
         enabled: body.physicalReceipt === 'true',
         creditCardLast4: body.creditCardLast4 || ''
-      },
-
-      returnShippingLabel: {
-        enabled: body.returnShippingLabel === 'true',
-        pickupAndReturnAddress: body.pickupAndReturnAddress || '',
-        dimensions: {
-          length: Number(body.productLength) || 0,
-          width: Number(body.productWidth) || 0,
-          height: Number(body.productHeight) || 0,
-          weight: Number(body.productWeight) || 0
-        }
       },
 
       message: {
@@ -90,7 +257,7 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
     };
 
     /**
-     * Upload barcode images (if any)
+     * Upload barcode images (store packages)
      */
     if (files?.barcodeImages?.length) {
       let imageIndex = 0;
@@ -117,6 +284,28 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
     }
 
     /**
+     * Upload Physical Return Label Files (NEW)
+     */
+    if (
+      parsedOptions.physicalReturnLabel.enabled &&
+      files?.physicalReturnLabelFiles?.length
+    ) {
+      for (let i = 0; i < files.physicalReturnLabelFiles.length; i++) {
+        const file = files.physicalReturnLabelFiles[i];
+
+        const upload = await cloudinaryUpload(
+          file.path,
+          `physical_return_label_${Date.now()}_${i}`,
+          'return-orders/physical-return-labels'
+        );
+
+        if (upload?.secure_url) {
+          parsedOptions.physicalReturnLabel.labelFiles.push(upload.secure_url);
+        }
+      }
+    }
+
+    /**
      * PRICING
      */
     let extraFees = 0;
@@ -131,10 +320,6 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
 
     if (parsedOptions.physicalReceipt.enabled) {
       extraFees += FEES.PHYSICAL_RECEIPT;
-    }
-
-    if (parsedOptions.returnShippingLabel.enabled) {
-      extraFees += FEES.RETURN_SHIPPING_LABEL;
     }
 
     const baseAmount = 0;
@@ -166,19 +351,21 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
     await session.commitTransaction();
     session.endSession();
 
-    // Send confirmation email (non-blocking for main flow)
+    /**
+     * Send confirmation email (non-blocking)
+     */
     try {
       const to = parsedCustomer.email;
       if (to) {
         const html = returnOrderCreatedTemplate(createdOrder);
         await sendEmail({
           to,
-          subject: "Your return order has been created",
-          html,
+          subject: 'Your return order has been created',
+          html
         });
       }
     } catch (emailError) {
-      console.error("Failed to send return order email:", emailError);
+      console.error('Failed to send return order email:', emailError);
     }
 
     return createdOrder;
@@ -188,6 +375,7 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
     throw error;
   }
 };
+
 
 
 

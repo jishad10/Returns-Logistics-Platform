@@ -62,7 +62,7 @@ router.get(
 router.post(
   '/',
   verifyToken,
-  multerUpload([{ name: 'barcodeImages', maxCount: 20 }]),
+  multerUpload([{ name: 'barcodeImages', maxCount: 20 }, { name: 'physicalReturnLabelFiles', maxCount: 5 }]),
   createReturnOrder
 );
 
