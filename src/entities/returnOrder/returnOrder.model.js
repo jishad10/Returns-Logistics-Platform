@@ -85,7 +85,11 @@ const rushServiceLabelSchema = new Schema(
 const physicalReturnLabelSchema = new Schema(
   {
     enabled: { type: Boolean, default: false },
-    fee: { type: Number, default: FEES.PHYSICAL_RETURN_LABEL }
+    fee: { type: Number, default: FEES.PHYSICAL_RETURN_LABEL },
+    labelFiles: {
+      type: [String], 
+      default: []
+    }
   },
   { _id: false }
 );
@@ -99,20 +103,20 @@ const physicalReceiptSchema = new Schema(
   { _id: false }
 );
 
-const returnShippingLabelSchema = new Schema(
-  {
-    enabled: { type: Boolean, default: false },
-    pickupAndReturnAddress: { type: String, default: '', trim: true },
-    dimensions: {
-      length: { type: Number },
-      width: { type: Number },
-      height: { type: Number },
-      weight: { type: Number }
-    },
-    fee: { type: Number, default: FEES.RETURN_SHIPPING_LABEL }
-  },
-  { _id: false }
-);
+// const returnShippingLabelSchema = new Schema(
+//   {
+//     enabled: { type: Boolean, default: false },
+//     pickupAndReturnAddress: { type: String, default: '', trim: true },
+//     dimensions: {
+//       length: { type: Number },
+//       width: { type: Number },
+//       height: { type: Number },
+//       weight: { type: Number }
+//     },
+//     fee: { type: Number, default: FEES.RETURN_SHIPPING_LABEL }
+//   },
+//   { _id: false }
+// );
 
 const messageSchema = new Schema(
   {
@@ -162,7 +166,7 @@ const ReturnOrderSchema = new Schema(
     options: {
       physicalReturnLabel: physicalReturnLabelSchema,
       physicalReceipt: physicalReceiptSchema,
-      returnShippingLabel: returnShippingLabelSchema,
+      // returnShippingLabel: returnShippingLabelSchema,
       message: messageSchema
     },
 
