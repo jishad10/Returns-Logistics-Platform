@@ -11,6 +11,7 @@ export const getDashboardTotalsController = async (req, res, next) => {
   }
 };
 
+// Controller to get dashboard growth data
 
 export const getDashboardGrowthController = async (req, res, next) => {
   try {
@@ -36,3 +37,4 @@ export const getDashboardReturnOrdersController = async (req, res, next) => {
     return next(err);
   }
 };
+
