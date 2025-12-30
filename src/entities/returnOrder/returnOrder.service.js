@@ -611,9 +611,14 @@ export const driverUpdateReturnOrderStatusService = async (driverId, orderId, st
   const order = await ReturnOrder.findById(orderId);
   if (!order) throw new Error("Order not found");
 
+  // ✅ Verify this driver is assigned to this order
+  if (order.assignedDriver?.toString() !== driverId.toString()) {
+    throw new Error("You are not assigned to this order");
+  }
+
   // block updates if already completed/cancelled
   if (["COMPLETED", "CANCELLED"].includes(order.status)) {
-    throw new Error("Order can’t be updated now");
+    throw new Error("Order can't be updated now");
   }
 
   // Optional: enforce flow order (recommended)
@@ -629,6 +634,12 @@ export const driverUpdateReturnOrderStatusService = async (driverId, orderId, st
   }
 
   order.status = status;
+
+  // ✅ Auto-accept assignment when driver starts
+  if (status === "ON_MY_WAY" && order.assignmentStatus === "ASSIGNED") {
+    order.assignmentStatus = "ACCEPTED";
+  }
+
   await order.save();
 
   return order;
@@ -1011,20 +1022,21 @@ export const assignDriverToReturnOrdersService = async (
 
 
 
+// Update the existing getMyAssignedReturnOrdersService
 export const getMyAssignedReturnOrdersService = async (driverId) => {
   const orders = await ReturnOrder.find({
     assignedDriver: driverId,
-    status: { $in: ["ASSIGNED", "PENDING"] }
+    assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
+    status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] } // ✅ Include in-progress statuses
   })
-    .populate("customer")
+    .populate("user", "firstName lastName email phone")
     .select(
-      "orderNumber status pickupAddress customer pickupTime createdAt"
+      "status customer pricing stores createdAt updatedAt assignedAt assignmentStatus"
     )
-    .sort({ pickupTime: 1 });
+    .sort({ assignedAt: 1 }); // ✅ Oldest assignments first
 
   return orders;
 };
-
 
 
 
@@ -1037,3 +1049,40 @@ export const getMyAssignedReturnOrdersService = async (driverId) => {
 
 //   return { totalCompletedTrips };
 // };
+
+
+
+// Add this new service function for completed orders
+export const getMyCompletedReturnOrdersService = async (driverId, { page = 1, limit = 10 }) => {
+  page = Number(page);
+  limit = Number(limit);
+  const skip = (page - 1) * limit;
+
+  const filter = {
+    assignedDriver: driverId,
+    status: "COMPLETED"
+  };
+
+  const [data, totalData] = await Promise.all([
+    ReturnOrder.find(filter)
+      .populate("user", "firstName lastName email phone")
+      .select("status customer pricing stores createdAt updatedAt assignedAt")
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    ReturnOrder.countDocuments(filter)
+  ]);
+
+  const totalPages = Math.ceil(totalData / limit);
+
+  return {
+    data,
+    pagination: {
+      currentPage: page,
+      totalPages,
+      totalData,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1
+    }
+  };
+};

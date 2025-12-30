@@ -4,15 +4,16 @@ import {
   getMyReturnOrdersService,
   getMyReturnOrderByIdService,
   updateMyReturnOrderService,
-  addReviewToReturnOrderService ,
-  getAllReviewsService ,
+  addReviewToReturnOrderService,
+  getAllReviewsService,
   driverUpdateReturnOrderStatusService,
   adminGetPickupHistoryService,
-  adminGetPickupByIdService, 
+  adminGetPickupByIdService,
   getPendingReturnOrdersAdminService,
   generateRouteService,
   assignDriverToReturnOrdersService,
   getMyAssignedReturnOrdersService,
+  getMyCompletedReturnOrdersService,
   getReturnOrderDetailsService
 } from "./returnOrder.service.js";
 
@@ -106,7 +107,7 @@ export const updateMyReturnOrder = async (req, res, next) => {
       req.user._id,
       req.params.id,
       req.body,
-      req.files // ✅ now we accept barcode files on update too
+      req.files
     );
 
     const message =
@@ -122,8 +123,8 @@ export const updateMyReturnOrder = async (req, res, next) => {
       return generateResponse(res, 404, false, msg, null);
     }
     if (
-      msg === "Order can’t be updated now" ||
-      msg === "Order can’t be cancelled" ||
+      msg === "Order can't be updated now" ||
+      msg === "Order can't be cancelled" ||
       msg === "Invalid packages format" ||
       msg === "Packages count mismatch" ||
       msg === "creditCardLast4 is required" ||
@@ -136,6 +137,7 @@ export const updateMyReturnOrder = async (req, res, next) => {
     return next(err);
   }
 };
+
 
 export const driverUpdateReturnOrderStatus = async (req, res, next) => {
   try {
@@ -153,7 +155,8 @@ export const driverUpdateReturnOrderStatus = async (req, res, next) => {
     if (
       msg === "Status is required" ||
       msg === "Invalid status" ||
-      msg === "Invalid status flow"
+      msg === "Invalid status flow" ||
+      msg === "You are not assigned to this order"
     ) {
       return generateResponse(res, 400, false, msg, null);
     }
@@ -162,13 +165,14 @@ export const driverUpdateReturnOrderStatus = async (req, res, next) => {
       return generateResponse(res, 404, false, msg, null);
     }
 
-    if (msg === "Order can’t be updated now") {
+    if (msg === "Order can't be updated now") {
       return generateResponse(res, 403, false, msg, null);
     }
 
     return next(err);
   }
 };
+
 
 export const addReviewToMyReturnOrder = async (req, res, next) => {
   try {
@@ -194,6 +198,7 @@ export const addReviewToMyReturnOrder = async (req, res, next) => {
   }
 };
 
+
 export const getAllReviews = async (req, res, next) => {
   try {
     const result = await getAllReviewsService(req.query);
@@ -208,13 +213,11 @@ export const adminGetPickupHistory = async (req, res, next) => {
   try {
     const { id } = req.query;
 
-    // ✅ SINGLE pickup details mode
     if (id) {
       const order = await adminGetPickupByIdService(id);
       return generateResponse(res, 200, true, "Pickup details", order);
     }
 
-    // ✅ LIST mode
     const result = await adminGetPickupHistoryService(req.query);
     return generateResponse(res, 200, true, "Pickup history", result);
   } catch (err) {
@@ -336,7 +339,7 @@ export const assignDriverToReturnOrders = async (req, res) => {
 
 export const getMyAssignedReturnOrders = async (req, res, next) => {
   try {
-    const driverId = req.user.id;
+    const driverId = req.user._id;
 
     const data = await getMyAssignedReturnOrdersService(driverId);
 
@@ -349,5 +352,23 @@ export const getMyAssignedReturnOrders = async (req, res, next) => {
     );
   } catch (error) {
     next(error);
+  }
+};
+
+
+export const getMyCompletedReturnOrders = async (req, res, next) => {
+  try {
+    const driverId = req.user._id;
+    const result = await getMyCompletedReturnOrdersService(driverId, req.query);
+    
+    return generateResponse(
+      res,
+      200,
+      true,
+      "Completed return orders fetched successfully",
+      result
+    );
+  } catch (error) {
+    return next(error);
   }
 };
