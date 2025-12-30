@@ -859,35 +859,133 @@ export const getPendingReturnOrdersAdminService = async ({
 };
 
 
-export const generateRouteService = async (driverId) => {
-  // 1️⃣ Fetch driver with location
+
+
+// export const generateRouteService = async (driverId) => {
+//   // 1️⃣ Fetch driver with location
+//   const driver = await User.findById(driverId).select("location");
+
+//   if (!driver || !driver.location) {
+//     throw new Error("Driver location not found");
+//   }
+
+//   // 2️⃣ Fetch assigned return orders
+//   const orders = await ReturnOrder.find({
+//     assignedDriver: driverId,
+//     assignmentStatus: "ASSIGNED",
+//     status: { $nin: ["CANCELLED", "COMPLETED"] }
+//   }).select("customer.pickupLocation customer.firstName customer.lastName");
+
+//   if (!orders.length) {
+//     throw new Error("No assigned pickup locations found");
+//   }
+
+//   // 3️⃣ Prepare Google Maps params
+//   const origin = `${driver.location.lat},${driver.location.lng}`;
+
+//   const waypoints = orders.map(o =>
+//     `${o.customer.pickupLocation.lat},${o.customer.pickupLocation.lng}`
+//   );
+
+//   const destination = waypoints.length === 1 ? waypoints[0] : origin;
+
+//   // 4️⃣ Call Google Directions API
+//   const response = await axios.get(
+//     "https://maps.googleapis.com/maps/api/directions/json",
+//     {
+//       params: {
+//         origin,
+//         destination,
+//         waypoints:
+//           waypoints.length > 1
+//             ? `optimize:true|${waypoints.join("|")}`
+//             : undefined,
+//         key: process.env.GOOGLE_MAPS_API_KEY
+//       }
+//     }
+//   );
+
+//   const route = response.data.routes?.[0];
+//   if (!route) throw new Error("Failed to generate route");
+
+//   // 5️⃣ Clean response for frontend
+//   return {
+//     driver: {
+//       address: driver.location.address || '',
+//       lat: driver.location.lat,
+//       lng: driver.location.lng
+//     },
+
+//     pickups: orders.map((o, index) => ({
+//       customer: `${o.customer.firstName} ${o.customer.lastName}`,
+//       address: o.customer.pickupLocation.address,
+//       lat: o.customer.pickupLocation.lat,
+//       lng: o.customer.pickupLocation.lng,
+//       orderIndex: index
+//     })),
+
+//     polyline: route.overview_polyline.points,
+
+//     totalDistance: route.legs.reduce(
+//       (sum, leg) => sum + leg.distance.value,
+//       0
+//     ),
+
+//     totalDuration: route.legs.reduce(
+//       (sum, leg) => sum + leg.duration.value,
+//       0
+//     ),
+
+//     optimizedOrder: route.waypoint_order || [],
+//     legs: route.legs
+//   };
+// };
+
+
+
+export const generateDriverRouteService = async ({
+  driverId,
+  orderIds,
+  currentLocation
+}) => {
+  // Fetch driver (fallback location)
   const driver = await User.findById(driverId).select("location");
 
-  if (!driver || !driver.location) {
-    throw new Error("Driver location not found");
+  if (!driver) {
+    throw new Error("Driver not found");
   }
 
-  // 2️⃣ Fetch assigned return orders
+  // Determine origin
+  let origin;
+
+  if (currentLocation?.lat && currentLocation?.lng) {
+    origin = `${currentLocation.lat},${currentLocation.lng},${currentLocation.address || ''}`;
+  } else if (driver.location?.lat && driver.location?.lng) {
+    origin = `${driver.location.lat},${driver.location.lng},${driver.location.address || ''}`;
+  } else {
+    throw new Error("Driver location not available");
+  }
+
+  // Fetch assigned orders only
   const orders = await ReturnOrder.find({
+    _id: { $in: orderIds },
     assignedDriver: driverId,
     assignmentStatus: "ASSIGNED",
     status: { $nin: ["CANCELLED", "COMPLETED"] }
   }).select("customer.pickupLocation customer.firstName customer.lastName");
 
   if (!orders.length) {
-    throw new Error("No assigned pickup locations found");
+    throw new Error("No valid assigned orders found");
   }
 
-  // 3️⃣ Prepare Google Maps params
-  const origin = `${driver.location.lat},${driver.location.lng}`;
-
+  // Prepare waypoints
   const waypoints = orders.map(o =>
     `${o.customer.pickupLocation.lat},${o.customer.pickupLocation.lng}`
   );
 
   const destination = waypoints.length === 1 ? waypoints[0] : origin;
 
-  // 4️⃣ Call Google Directions API
+  // Google Directions API
   const response = await axios.get(
     "https://maps.googleapis.com/maps/api/directions/json",
     {
@@ -906,14 +1004,9 @@ export const generateRouteService = async (driverId) => {
   const route = response.data.routes?.[0];
   if (!route) throw new Error("Failed to generate route");
 
-  // 5️⃣ Clean response for frontend
+  // Clean response
   return {
-    driver: {
-      address: driver.location.address || '',
-      lat: driver.location.lat,
-      lng: driver.location.lng
-    },
-
+    origin,
     pickups: orders.map((o, index) => ({
       customer: `${o.customer.firstName} ${o.customer.lastName}`,
       address: o.customer.pickupLocation.address,
@@ -921,19 +1014,15 @@ export const generateRouteService = async (driverId) => {
       lng: o.customer.pickupLocation.lng,
       orderIndex: index
     })),
-
     polyline: route.overview_polyline.points,
-
     totalDistance: route.legs.reduce(
       (sum, leg) => sum + leg.distance.value,
       0
     ),
-
     totalDuration: route.legs.reduce(
       (sum, leg) => sum + leg.duration.value,
       0
     ),
-
     optimizedOrder: route.waypoint_order || [],
     legs: route.legs
   };
@@ -946,7 +1035,7 @@ export const assignDriverToReturnOrdersService = async (
   orderIds,
   adminId
 ) => {
-  // 1️⃣ Validate driver
+  // Validate driver
   const driver = await User.findOne({
     _id: driverId,
     role: RoleType.DRIVER,
@@ -960,7 +1049,7 @@ export const assignDriverToReturnOrdersService = async (
     };
   }
 
-  // 2️⃣ Fetch valid return orders
+  // Fetch valid return orders
   const orders = await ReturnOrder.find({
     _id: { $in: orderIds },
     status: { $nin: ['CANCELLED', 'COMPLETED'] }
@@ -975,7 +1064,7 @@ export const assignDriverToReturnOrdersService = async (
 
   const validOrderIds = orders.map(o => o._id);
 
-  // 3️⃣ Bulk update
+  // Bulk update
   const bulkOps = validOrderIds.map(orderId => ({
     updateOne: {
       filter: { _id: orderId },
@@ -991,7 +1080,7 @@ export const assignDriverToReturnOrdersService = async (
 
   const bulkResult = await ReturnOrder.bulkWrite(bulkOps);
 
-  // 4️⃣ Re-fetch populated orders
+  // Re-fetch populated orders
   const populatedOrders = await ReturnOrder.find({
     _id: { $in: validOrderIds }
   })
@@ -1004,7 +1093,7 @@ export const assignDriverToReturnOrdersService = async (
     )
     .sort({ assignedAt: -1 });
 
-  // 5️⃣ Final response
+  // Final response
   return {
     assignedDriver: {
       id: driver._id,
@@ -1017,7 +1106,6 @@ export const assignDriverToReturnOrdersService = async (
     modifiedCount: bulkResult.modifiedCount
   };
 };
-
 
 
 // Update the existing getMyAssignedReturnOrdersService
