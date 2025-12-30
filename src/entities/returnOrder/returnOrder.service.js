@@ -379,31 +379,29 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
 
 
 
-
 export const getMyReturnOrdersService = async (userId, { page = 1, limit = 10, status }) => {
   page = Number(page);
   limit = Number(limit);
 
+  
+
   const filter = { user: userId };
   if (status) filter.status = status;
 
+   
+
   const skip = (page - 1) * limit;
 
-  const [data, totalData, totalPackagesAgg] = await Promise.all([
+
+  const [data, totalData] = await Promise.all([
     ReturnOrder.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
-    ReturnOrder.countDocuments(filter),
-    ReturnOrder.aggregate([
-      { $match: { user: new mongoose.Types.ObjectId(userId), ...(status ? { status } : {}) } },
-      { $group: { _id: null, totalPackages: { $sum: "$numberOfPackages" } } }
-    ])
+    ReturnOrder.countDocuments(filter)
   ]);
 
-  const totalPackages = totalPackagesAgg?.[0]?.totalPackages || 0;
   const totalPages = Math.ceil(totalData / limit);
 
   return {
     data,
-    totalPackages, // ✅ this is your "Total Package Returns"
     pagination: {
       currentPage: page,
       totalPages,
