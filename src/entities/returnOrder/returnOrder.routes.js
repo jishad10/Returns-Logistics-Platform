@@ -14,6 +14,7 @@ import {
   generateRoute,
   assignDriverToReturnOrders,
   getMyAssignedReturnOrders,
+  getMyCompletedReturnOrders, // ✅ Add this
   getReturnOrderDetails,
 
 } from "./returnOrder.controller.js";
@@ -58,6 +59,14 @@ router.get(
 );
 
 
+// ✅ Driver routes - completed orders
+router.get(
+  "/my-completed",
+  verifyToken,
+  driverMiddleware,
+  getMyCompletedReturnOrders
+);
+
 // CREATE
 router.post(
   '/',
@@ -80,7 +89,11 @@ router.put("/:id", verifyToken, userMiddleware, multerUpload(barcodeFields), upd
 
 // DRIVER: update order status
 router.put(
-  "/:id/driver-status", verifyToken, driverMiddleware, driverUpdateReturnOrderStatus);
+  "/:id/driver-status",
+  verifyToken,
+  driverMiddleware,
+  driverUpdateReturnOrderStatus
+);
 
 // USER review (only after completed)
 router.post("/:id/review", verifyToken, userMiddleware, addReviewToMyReturnOrder);
