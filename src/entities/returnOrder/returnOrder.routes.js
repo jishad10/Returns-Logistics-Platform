@@ -11,11 +11,11 @@ import {
   getAllReviews,
   adminGetPickupHistory, 
   getPendingReturnOrdersAdmin,
-  generateRoute,
   assignDriverToReturnOrders,
   getMyAssignedReturnOrders,
-  getMyCompletedReturnOrders, // ✅ Add this
+  getMyCompletedReturnOrders,
   getReturnOrderDetails,
+  generateDriverRoute,
 
 } from "./returnOrder.controller.js";
 
@@ -30,11 +30,10 @@ const barcodeFields = Array.from({ length: 10 }).map((_, i) => ({
 router.get("/reviews", getAllReviews);
 router.get("/admin/pickup-history", verifyToken, superAdminOrAdminMiddleware, adminGetPickupHistory);
 
-
 router.post(
   "/generate",
-  verifyToken, superAdminOrAdminMiddleware,
-  generateRoute
+  verifyToken, 
+  generateDriverRoute
 );
 
 router.get(

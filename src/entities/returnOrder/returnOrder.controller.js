@@ -10,11 +10,11 @@ import {
   adminGetPickupHistoryService,
   adminGetPickupByIdService,
   getPendingReturnOrdersAdminService,
-  generateRouteService,
   assignDriverToReturnOrdersService,
   getMyAssignedReturnOrdersService,
   getMyCompletedReturnOrdersService,
-  getReturnOrderDetailsService
+  getReturnOrderDetailsService,
+  generateDriverRouteService
 } from "./returnOrder.service.js";
 
 
@@ -269,33 +269,66 @@ export const getPendingReturnOrdersAdmin = async (req, res) => {
 };
 
 
-export const generateRoute = async (req, res, next) => {
+export const generateDriverRoute = async (req, res, next) => {
   try {
-    const { driverId } = req.body;
+    const { orderIds, currentLocation } = req.body;
 
-    if (!driverId) {
+    if (!Array.isArray(orderIds) || orderIds.length === 0) {
       return generateResponse(
         res,
         400,
         false,
-        "Driver ID is required",
+        "orderIds are required",
         null
       );
     }
 
-    const data = await generateRouteService(driverId);
+    const data = await generateDriverRouteService({
+      driverId: req.user._id,
+      orderIds,
+      currentLocation
+    });
 
     return generateResponse(
       res,
       200,
       true,
-      "Optimized route generated successfully",
+      "Route generated successfully",
       data
     );
   } catch (error) {
     next(error);
   }
 };
+
+
+// export const generateRoute = async (req, res, next) => {
+//   try {
+//     const { driverId } = req.body;
+
+//     if (!driverId) {
+//       return generateResponse(
+//         res,
+//         400,
+//         false,
+//         "Driver ID is required",
+//         null
+//       );
+//     }
+
+//     const data = await generateRouteService(driverId);
+
+//     return generateResponse(
+//       res,
+//       200,
+//       true,
+//       "Optimized route generated successfully",
+//       data
+//     );
+//   } catch (error) {
+//     next(error);
+//   }
+// };
 
 
 export const assignDriverToReturnOrders = async (req, res) => {
