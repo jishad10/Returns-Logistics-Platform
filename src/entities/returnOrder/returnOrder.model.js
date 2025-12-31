@@ -2,7 +2,18 @@ import mongoose from 'mongoose';
 
 const { Schema } = mongoose;
 
-export const RETURN_STORES = ['STAPLES', 'AMAZON'];
+export const RETURN_STORES = [
+  "Kohl's",
+  "Staples",
+  "Shein Return",
+  "Target",
+  "Walmart",
+  "Home Depot",
+  "UPS Drop Off",
+  "USPS Drop Off",
+  "FedEx Drop Off",
+  "Other"
+];
 
 export const FEES = {
   PHYSICAL_RETURN_LABEL: 3.5,
@@ -49,24 +60,24 @@ const packageSchema = new Schema(
   { _id: false }
 );
 
-
-//STORE-WISE RETURN SCHEMA
+// In storeReturnSchema, add otherStoreName with a conditional validator
 const storeReturnSchema = new Schema(
   {
-    store: {
+    store: { type: String, enum: RETURN_STORES, required: true },
+    otherStoreName: {
       type: String,
-      enum: RETURN_STORES,
-      required: true
+      trim: true,
+      default: '',
+      validate: {
+        validator: function (v) {
+          if (this.store === 'Other') return Boolean(v && v.trim());
+          return true;
+        },
+        message: 'Other store name is required when store is Other'
+      }
     },
-    numberOfPackages: {
-      type: Number,
-      required: true,
-      min: 1
-    },
-    packages: {
-      type: [packageSchema],
-      required: true
-    }
+    numberOfPackages: { type: Number, required: true, min: 1 },
+    packages: { type: [packageSchema], required: true }
   },
   { _id: false }
 );
