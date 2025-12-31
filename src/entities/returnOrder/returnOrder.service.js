@@ -1023,9 +1023,11 @@ export const generateDriverRouteService = async ({
       (sum, leg) => sum + leg.duration.value,
       0
     ),
-    optimizedOrder: route.waypoint_order || [],
+    optimizedOrder:
+      waypoints.length === 1 ? [0] : route.waypoint_order || [],
     legs: route.legs
   };
+
 };
 
 
