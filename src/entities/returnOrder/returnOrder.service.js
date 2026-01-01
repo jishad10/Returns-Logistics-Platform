@@ -1,4 +1,4 @@
-import ReturnOrder, { FEES } from "./returnOrder.model.js";
+import ReturnOrder, { FEES, RETURN_STORES } from "./returnOrder.model.js";
 import User from "../auth/auth.model.js";
 import mongoose from "mongoose";
 import { cloudinaryUpload } from "../../lib/cloudinaryUpload.js";
@@ -11,6 +11,13 @@ import { returnOrderCreatedTemplate } from "../../lib/returnOrderEmail.js";
 const toBool = v => v === true || v === 'true' || v === 1 || v === '1';
 const toNum = v => Number.isFinite(Number(v)) ? Number(v) : null;
 
+
+const normalizeStore = (name) => {
+  if (!name) return name;
+  const normalized = String(name).toUpperCase().trim();
+  const match = RETURN_STORES.find(s => s === normalized);
+  return match || name;
+};
 
 
 // export const createReturnOrderService = async ({ userId, body, files }) => {
@@ -202,7 +209,11 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
       throw new Error('Stores is required');
     }
 
-    const parsedStores = JSON.parse(body.stores);
+    const parsedStores = JSON.parse(body.stores).map((store) => ({
+      ...store,
+      store: normalizeStore(store.store),
+    }));
+
 
     /**
      * CUSTOMER (build from form-data)
