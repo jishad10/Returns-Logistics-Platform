@@ -3,16 +3,16 @@ import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 export const RETURN_STORES = [
-  "Kohl's",
-  "Staples",
-  "Shein Return",
-  "Target",
-  "Walmart",
-  "Home Depot",
-  "UPS Drop Off",
-  "USPS Drop Off",
-  "FedEx Drop Off",
-  "Other"
+  "KOHL'S",
+  "STAPLES",
+  "SHEIN RETURN",
+  "TARGET",
+  "WALMART",
+  "HOME DEPOT",
+  "UPS DROP OFF",
+  "USPS DROP OFF",
+  "FEDEX DROP OFF",
+  "OTHER"
 ];
 
 export const FEES = {
