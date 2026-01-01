@@ -104,7 +104,15 @@ export const getDashboardReturnOrdersService = async ({
   const l = Math.max(parseInt(limit), 1);
 
   const match = {};
-  if (status) match.status = status;
+
+  // 🔹 DEFAULT BEHAVIOR (when no status filter is provided)
+  if (!status) {
+    match.status = "PENDING";
+    match.assignmentStatus = "UNASSIGNED";
+  } else {
+    // 🔹 User-provided filter
+    match.status = status;
+  }
 
   // Simple text search on customer name/email/phone
   if (search) {
@@ -137,6 +145,7 @@ export const getDashboardReturnOrdersService = async ({
         _id: 1,
         status: 1,
         paymentStatus: 1,
+        assignmentStatus: 1,
         createdAt: 1,
         updatedAt: 1,
         stores: 1,
