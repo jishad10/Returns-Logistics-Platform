@@ -25,16 +25,22 @@ export const getDashboardGrowthController = async (req, res, next) => {
 
 export const getDashboardReturnOrdersController = async (req, res, next) => {
   try {
-    const { page, limit, status, search } = req.query;
+    const { page, limit, status, search, zipCode, street, city } = req.query;
+
     const data = await getDashboardReturnOrdersService({
       page,
       limit,
       status,
       search,
+      zipCode,
+      street,
+      city
     });
+
     return generateResponse(res, 200, true, "Return orders fetched", data);
   } catch (err) {
     return next(err);
   }
 };
+
 

@@ -94,27 +94,120 @@ export const getDashboardGrowthService = async ({ year }) => {
 
 
 // NEW: admin return orders overview
+// export const getDashboardReturnOrdersService = async ({
+//   page = 1,
+//   limit = 10,
+//   status,
+//   search
+// }) => {
+//   const p = Math.max(parseInt(page), 1);
+//   const l = Math.max(parseInt(limit), 1);
+
+//   const match = {};
+
+//   // 🔹 DEFAULT BEHAVIOR (when no status filter is provided)
+//   if (!status) {
+//     match.status = "PENDING";
+//     match.assignmentStatus = "UNASSIGNED";
+//   } else {
+//     // 🔹 User-provided filter
+//     match.status = status;
+//   }
+
+//   // Simple text search on customer name/email/phone
+//   if (search) {
+//     const re = new RegExp(search, "i");
+//     match.$or = [
+//       { "customer.firstName": re },
+//       { "customer.lastName": re },
+//       { "customer.email": re },
+//       { "customer.phone": re }
+//     ];
+//   }
+
+//   // Main paginated list with user info
+//   const pipeline = [
+//     { $match: match },
+//     { $sort: { createdAt: -1 } },
+//     { $skip: (p - 1) * l },
+//     { $limit: l },
+//     {
+//       $lookup: {
+//         from: "users",
+//         localField: "user",
+//         foreignField: "_id",
+//         as: "user"
+//       }
+//     },
+//     { $unwind: "$user" },
+//     {
+//       $project: {
+//         _id: 1,
+//         status: 1,
+//         paymentStatus: 1,
+//         assignmentStatus: 1,
+//         createdAt: 1,
+//         updatedAt: 1,
+//         stores: 1,
+//         pricing: 1,
+//         options: 1,
+//         customer: 1,
+//         review: 1,
+//         user: {
+//           _id: "$user._id",
+//           firstName: "$user.firstName",
+//           lastName: "$user.lastName",
+//           email: "$user.email",
+//           phone: "$user.phone",
+//           role: "$user.role"
+//         }
+//       }
+//     }
+//   ];
+
+//   const [items, totalOrders] = await Promise.all([
+//     ReturnOrder.aggregate(pipeline),
+//     ReturnOrder.countDocuments(match)
+//   ]);
+
+//   return {
+//     totalOrders,
+//     items,
+//     pagination: {
+//       page: p,
+//       limit: l,
+//       total: totalOrders,
+//       pages: Math.ceil(totalOrders / l),
+//       hasNextPage: p * l < totalOrders,
+//       hasPrevPage: p > 1
+//     }
+//   };
+// };
+
+
 export const getDashboardReturnOrdersService = async ({
   page = 1,
   limit = 10,
   status,
-  search
+  search,
+  zipCode,
+  street,
+  city
 }) => {
   const p = Math.max(parseInt(page), 1);
   const l = Math.max(parseInt(limit), 1);
 
   const match = {};
 
-  // 🔹 DEFAULT BEHAVIOR (when no status filter is provided)
+  // 🔹 Default behavior
   if (!status) {
     match.status = "PENDING";
     match.assignmentStatus = "UNASSIGNED";
   } else {
-    // 🔹 User-provided filter
     match.status = status;
   }
 
-  // Simple text search on customer name/email/phone
+  // 🔹 Text search (name/email/phone)
   if (search) {
     const re = new RegExp(search, "i");
     match.$or = [
@@ -125,7 +218,19 @@ export const getDashboardReturnOrdersService = async ({
     ];
   }
 
-  // Main paginated list with user info
+  // 🔹 ADDRESS FILTERS (NEW)
+  if (zipCode) {
+    match["customer.address.zipCode"] = new RegExp(`^${zipCode}`, "i");
+  }
+
+  if (street) {
+    match["customer.address.street"] = new RegExp(street, "i");
+  }
+
+  if (city) {
+    match["customer.address.city"] = new RegExp(city, "i");
+  }
+
   const pipeline = [
     { $match: match },
     { $sort: { createdAt: -1 } },
