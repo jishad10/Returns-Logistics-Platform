@@ -222,6 +222,7 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
       firstName: body.firstName,
       lastName: body.lastName,
       phone: body.phone,
+      unit: body.unit || '',
       email: body.email,
 
       address: {
@@ -477,6 +478,7 @@ export const updateMyReturnOrderService = async (userId, orderId, payload, files
     "lastName",
     "pickupAddress",
     "phone",
+    "unit",
     "email",
     "zipCode",
     "street",

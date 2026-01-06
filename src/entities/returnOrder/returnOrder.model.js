@@ -9,6 +9,7 @@ export const RETURN_STORES = [
   "TARGET",
   "WALMART",
   "HOME DEPOT",
+  "WHOLE FOODS MARKET",
   "UPS DROP OFF",
   "USPS DROP OFF",
   "FEDEX DROP OFF",
@@ -152,6 +153,8 @@ const ReturnOrderSchema = new Schema(
       firstName: { type: String, required: true, trim: true },
       lastName: { type: String, required: true, trim: true },
       phone: { type: String, required: true, trim: true },
+      unit: { type: String, default: '', trim: true },
+      
       email: { type: String, required: true, lowercase: true, trim: true },
 
       address: {
