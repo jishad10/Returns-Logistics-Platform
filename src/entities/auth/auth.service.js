@@ -131,6 +131,10 @@ export const loginUserService = async ({ email, password }) => {
   // PASSWORD VALIDATION
   const isMatch = await bcrypt.compare(password, account.password);
   if (!isMatch) throw new Error("Invalid password");
+    // Block drivers until approved
+  if (accountType === "DRIVER" && account.driverRequestStatus !== "APPROVED") {
+    throw new Error("Driver not approved");
+  }
 
   // JWT PAYLOAD
   const payload = {
