@@ -56,3 +56,30 @@ export const returnOrderCreatedTemplate = (order) => {
     </div>
   `;
 };
+
+
+export const returnOrderStatusUpdateTemplate = ({ order, status }) => {
+  const customer = order.customer || {};
+  const fullName = `${customer.firstName || ""} ${customer.lastName || ""}`.trim() || "there";
+  const readableStatus = {
+    ON_MY_WAY: "Driver is on the way",
+    PICKED_UP: "Package picked up",
+    COMPLETED: "Return completed",
+  }[status] || status;
+
+  return `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
+      <h2>Return order update</h2>
+      <p>Hi ${fullName},</p>
+      <p>Status: <strong>${readableStatus}</strong></p>
+
+      <h3>Order Info</h3>
+      <ul>
+        <li><strong>Order ID:</strong> ${order._id}</li>
+        <li><strong>Current Status:</strong> ${order.status}</li>
+        <li><strong>Pickup Address:</strong> ${customer.pickupLocation?.address || "N/A"}</li>
+      </ul>
+      <p>Thanks,<br/>Support Team</p>
+    </div>
+  `;
+};

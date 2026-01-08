@@ -5,7 +5,7 @@ import { cloudinaryUpload } from "../../lib/cloudinaryUpload.js";
 import axios from "axios";
 import RoleType from "../../lib/types.js";
 import sendEmail from "../../lib/sendEmail.js";
-import { returnOrderCreatedTemplate } from "../../lib/returnOrderEmail.js";
+import { returnOrderCreatedTemplate,returnOrderStatusUpdateTemplate  } from "../../lib/returnOrderEmail.js";
 
 // helpers
 const toBool = v => v === true || v === 'true' || v === 1 || v === '1';
@@ -652,6 +652,22 @@ export const driverUpdateReturnOrderStatusService = async (driverId, orderId, st
   }
 
   await order.save();
+
+    // Send status update email to customer
+  try {
+    const to = order.customer?.email;
+    if (to) {
+      const html = returnOrderStatusUpdateTemplate({ order, status });
+      await sendEmail({
+        to,
+        subject: `Return order update: ${status === "ON_MY_WAY" ? "Driver on the way" : status === "PICKED_UP" ? "Package picked up" : status === "COMPLETED" ? "Completed" : status}`,
+        html,
+      });
+    }
+  } catch (emailError) {
+    console.error("Failed to send return order status email:", emailError);
+  }
+
 
   return order;
 };
