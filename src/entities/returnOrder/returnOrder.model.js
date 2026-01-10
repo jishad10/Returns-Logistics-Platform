@@ -150,8 +150,7 @@ const ReturnOrderSchema = new Schema(
 
     // CUSTOMER INFO
     customer: {
-      firstName: { type: String, required: true, trim: true },
-      lastName: { type: String, required: true, trim: true },
+      fullName: { type: String, required: true, trim: true },
       phone: { type: String, required: true, trim: true },
       unit: { type: String, default: '', trim: true },
       
@@ -160,7 +159,8 @@ const ReturnOrderSchema = new Schema(
       address: {
         zipCode: { type: String, default: '' },
         street: { type: String, default: '' },
-        city: { type: String, default: '' }
+        city: { type: String, default: '' },
+        state: { type: String, default: '' }
       },
 
       pickupInstructions: { type: String, default: '' },

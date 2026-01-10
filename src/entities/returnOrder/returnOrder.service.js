@@ -219,8 +219,7 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
      * CUSTOMER (build from form-data)
      */
     const parsedCustomer = {
-      firstName: body.firstName,
-      lastName: body.lastName,
+      fullName: body.fullName,
       phone: body.phone,
       unit: body.unit || '',
       email: body.email,
@@ -228,7 +227,8 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
       address: {
         zipCode: body.zipCode || '',
         street: body.street || '',
-        city: body.city || ''
+        city: body.city || '',
+        state: body.state || ''
       },
 
       pickupInstructions: body.pickupInstructions || '',
@@ -437,9 +437,9 @@ export const getMyReturnOrderByIdService = async (userId, orderId) => {
 
 
 export const getReturnOrderDetailsService = async (orderId) => {
-  const order = await ReturnOrder.findById(orderId)
-    .populate("user", "firstName lastName email phone")
-    .populate("assignedDriver", "firstName lastName email phone")
+const order = await ReturnOrder.findById(orderId)
+    .populate("user", "fullName email phone")
+    .populate("assignedDriver", "fullName email phone")
     .lean();
 
   if (!order) {
@@ -474,8 +474,7 @@ export const updateMyReturnOrderService = async (userId, orderId, payload, files
   // Update normal text fields (if sent)
   // ─────────────────────────────
   const updatable = [
-    "firstName",
-    "lastName",
+    "fullName",
     "pickupAddress",
     "phone",
     "unit",
@@ -487,8 +486,17 @@ export const updateMyReturnOrderService = async (userId, orderId, payload, files
     "returnStore",
   ];
 
-  updatable.forEach((k) => {
-    if (payload[k] !== undefined) order[k] = payload[k];
+ updatable.forEach((k) => {
+    if (payload[k] !== undefined) {
+      // ✅ CHANGED: Updated field mapping to handle customer.address.state
+      if (k === 'state' || k === 'zipCode' || k === 'street' || k === 'city') {
+        order.customer.address[k] = payload[k];
+      } else if (k === 'fullName' || k === 'phone' || k === 'unit' || k === 'email' || k === 'pickupInstructions') {
+        order.customer[k] = payload[k];
+      } else {
+        order[k] = payload[k];
+      }
+    }
   });
 
   // ─────────────────────────────
@@ -706,8 +714,8 @@ export const getAllReviewsService = async ({ page = 1, limit = 10 }) => {
 
   const [data, totalData] = await Promise.all([
     ReturnOrder.find(filter)
-      .select("review firstName lastName returnStore status createdAt updatedAt")
-      .sort({ "review.reviewedAt": -1 }) // ✅ latest first
+      .select("review customer.fullName returnStore status createdAt updatedAt")
+      .sort({ "review.reviewedAt": -1 })
       .skip(skip)
       .limit(limit),
     ReturnOrder.countDocuments(filter),
@@ -747,10 +755,9 @@ export const adminGetPickupHistoryService = async ({
   if (search) {
     const re = new RegExp(search, "i");
     filter.$or = [
-      { firstName: re },
-      { lastName: re },
-      { email: re },
-      { phone: re }
+      { "customer.fullName": re },
+      { "customer.email": re },
+      { "customer.phone": re }
     ];
   }
 
@@ -784,7 +791,7 @@ export const adminGetPickupByIdService = async (orderId) => {
 
   const order = await ReturnOrder.findById(orderId).populate(
     "user",
-    "firstName lastName email phone"
+    "fullName email phone"
   );
 
   if (!order) throw new Error("Pickup not found");
@@ -796,6 +803,7 @@ export const getPendingReturnOrdersAdminService = async ({
   zipCode,
   street,
   city,
+  state,
   search,
   page,
   limit
@@ -813,6 +821,14 @@ export const getPendingReturnOrdersAdminService = async ({
   if (city) {
     matchStage["customer.address.city"] = {
       $regex: city,
+      $options: "i"
+    };
+  }
+
+  // ✅ ADDED: State filter
+  if (state) {
+    matchStage["customer.address.state"] = {
+      $regex: state,
       $options: "i"
     };
   }
@@ -1001,7 +1017,7 @@ export const generateDriverRouteService = async ({
     assignedDriver: driverId,
     assignmentStatus: "ASSIGNED",
     status: { $nin: ["CANCELLED", "COMPLETED"] }
-  }).select("customer.pickupLocation customer.firstName customer.lastName");
+  }).select("customer.pickupLocation customer.fullName");
 
   if (!orders.length) {
     throw new Error("No valid assigned orders found");
@@ -1037,7 +1053,7 @@ export const generateDriverRouteService = async ({
   return {
     origin,
     pickups: orders.map((o, index) => ({
-      customer: `${o.customer.firstName} ${o.customer.lastName}`,
+     customer: o.customer.fullName,
       address: o.customer.pickupLocation.address,
       lat: o.customer.pickupLocation.lat,
       lng: o.customer.pickupLocation.lng,
@@ -1071,7 +1087,7 @@ export const assignDriverToReturnOrdersService = async (
     _id: driverId,
     role: RoleType.DRIVER,
     driverRequestStatus: 'APPROVED'
-  }).select('firstName lastName email phone');
+  }).select('fullName email phone');
 
   if (!driver) {
     throw {
@@ -1120,7 +1136,7 @@ export const assignDriverToReturnOrdersService = async (
       select: 'firstName lastName email phone'
     })
     .select(
-      '_id status assignmentStatus assignedAt pricing customer.firstName customer.lastName customer.phone stores'
+      '_id status assignmentStatus assignedAt pricing customer.fullName customer.phone stores'
     )
     .sort({ assignedAt: -1 });
 
@@ -1128,7 +1144,7 @@ export const assignDriverToReturnOrdersService = async (
   return {
     assignedDriver: {
       id: driver._id,
-      name: `${driver.firstName} ${driver.lastName}`,
+      name: driver.fullName,
       email: driver.email,
       phone: driver.phone
     },
