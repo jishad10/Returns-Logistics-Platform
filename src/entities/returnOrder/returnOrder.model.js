@@ -55,7 +55,7 @@ const locationSchema = new Schema(
 // PACKAGE SCHEMA
 const packageSchema = new Schema(
   {
-    packageNumber: { type: String, required: true, trim: true },
+    packageNumber: { type: String, trim: true, default: '' },
     barcodeImages: { type: [String], default: [] }
   },
   { _id: false }
@@ -78,10 +78,50 @@ const storeReturnSchema = new Schema(
       }
     },
     numberOfPackages: { type: Number, required: true, min: 1 },
-    packages: { type: [packageSchema], required: true }
+    packages: { type: [packageSchema], default: [], 
+      validate: {
+      validator: function (packages) {
+        // numberOfPackages must match package count
+        return packages.length === this.numberOfPackages;
+      },
+    message: 'Packages count must match numberOfPackages'
+  } },
   },
   { _id: false }
 );
+
+
+// // PACKAGE SCHEMA
+// const packageSchema = new Schema(
+//   {
+//     packageNumber: { type: String, required: true, trim: true },
+//     barcodeImages: { type: [String], default: [] }
+//   },
+//   { _id: false }
+// );
+
+// // In storeReturnSchema, add otherStoreName with a conditional validator
+// const storeReturnSchema = new Schema(
+//   {
+//     store: { type: String, enum: RETURN_STORES, required: true },
+//     otherStoreName: {
+//       type: String,
+//       trim: true,
+//       default: '',
+//       validate: {
+//         validator: function (v) {
+//           if (this.store === 'Other') return Boolean(v && v.trim());
+//           return true;
+//         },
+//         message: 'Other store name is required when store is Other'
+//       }
+//     },
+//     numberOfPackages: { type: Number, required: true, min: 1 },
+//     packages: { type: [packageSchema], required: true }
+//   },
+//   { _id: false }
+// );
+
 
 // RUSH SERVICE SCHEMA
 const rushServiceLabelSchema = new Schema(
