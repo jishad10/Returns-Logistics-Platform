@@ -12,17 +12,24 @@ import {
 } from './plan.service.js';
 import { createPlanSchema, updatePlanSchema } from './plan.validation.js';
 
+
 export const createPlanController = async (req, res, next) => {
   try {
-    const { error, value } = createPlanSchema.validate(req.body);
-    if (error) return generateResponse(res, 400, false, error.message);
+    const { error, value } = createPlanSchema.validate(req.body, {
+      abortEarly: false
+    });
+
+    if (error) {
+      return generateResponse(res, 400, false, error.details.map(d => d.message));
+    }
 
     const plan = await createPlanService(value);
-    return generateResponse(res, 201, true, 'Plan created', plan);
+    return generateResponse(res, 201, true, "Plan created", plan);
   } catch (err) {
     next(err);
   }
 };
+
 
 export const getPlansController = async (req, res, next) => {
   try {
