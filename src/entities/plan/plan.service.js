@@ -3,9 +3,15 @@ import User from '../auth/auth.model.js';
 import Plan from './plan.model.js';
 
 export const createPlanService = async (payload) => {
+  const exists = await Plan.findOne({ name: payload.name });
+  if (exists) {
+    throw new Error("Plan with this name already exists");
+  }
+
   const doc = await Plan.create(payload);
   return doc.toObject();
 };
+
 
 export const getPlansService = async ({
   page = 1,
