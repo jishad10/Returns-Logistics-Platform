@@ -121,6 +121,10 @@ const UserSchema = new mongoose.Schema(
       resetDate: { type: Date, default: null },  
     },
 
+    subscriptionUsage: {
+      returnOrdersUsed: { type: Number, default: 0 }
+    },
+
     hasActiveSubscription: { type: Boolean, default: false },
     subscriptionExpireDate: { type: Date, default: null },
     blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
