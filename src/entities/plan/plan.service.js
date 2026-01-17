@@ -34,7 +34,7 @@ export const getPlansService = async ({
   const pipeline = [
     { $match: filter },
 
-    { $sort: { createdAt: -1 } },
+    { $sort: { createdAt: 1 } },
     { $skip: (p - 1) * l },
     { $limit: l },
 
