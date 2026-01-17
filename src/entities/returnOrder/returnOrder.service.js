@@ -823,22 +823,61 @@ export const createReturnOrderService = async ({ userId, body, files }) => {
      * 💰 PRICING (ENTITLEMENTS APPLIED)
      * -------------------------------
      */
-    let extraFees = 0;
+/**
+ * -------------------------------
+ * 💰 PRICING (ENTITLEMENTS APPLIED)
+ * -------------------------------
+ */
+/**
+ * -------------------------------
+ * 💰 PRICING (OPTION B – REVERSED)
+ * -------------------------------
+ */
+let baseAmount = 0;
+let extraFees = 0;
 
-    if (parsedOptions.rushService.enabled) {
-      extraFees += FEES.RUSH_SERVICE;
-    }
+/**
+ * -------------------------------
+ * PHYSICAL RETURN LABEL
+ * Charge ONLY if plan entitlement === true
+ * -------------------------------
+ */
+if (
+  parsedOptions.physicalReturnLabel.enabled &&
+  plan.entitlements?.freePhysicalReturnLabel === true
+) {
+  extraFees += FEES.PHYSICAL_RETURN_LABEL;
+}
 
-    if (parsedOptions.physicalReturnLabel.enabled) {
-      extraFees += FEES.PHYSICAL_RETURN_LABEL;
-    }
+/**
+ * -------------------------------
+ * PHYSICAL RECEIPT
+ * Charge ONLY if plan entitlement === true
+ * -------------------------------
+ */
+if (
+  parsedOptions.physicalReceipt.enabled &&
+  plan.entitlements?.freePhysicalReceipt === true
+) {
+  extraFees += FEES.PHYSICAL_RECEIPT;
+}
 
-    if (parsedOptions.physicalReceipt.enabled) {
-      extraFees += FEES.PHYSICAL_RECEIPT;
-    }
+/**
+ * -------------------------------
+ * RUSH SERVICE
+ * Charge ONLY if entitlement === true
+ * -------------------------------
+ */
+if (
+  parsedOptions.rushService.enabled &&
+  plan.entitlements?.rushService === true
+) {
+  extraFees += FEES.RUSH_SERVICE;
+}
 
-    const baseAmount = 0;
-    const totalAmount = baseAmount + extraFees;
+const totalAmount = baseAmount + extraFees;
+
+
 
     /**
      * -------------------------------
