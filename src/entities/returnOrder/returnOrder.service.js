@@ -1770,3 +1770,56 @@ export const getMyCompletedReturnOrdersService = async (driverId, { page = 1, li
     }
   };
 };
+
+
+
+
+
+
+
+
+
+export const adminGetAllReturnOrdersService = async ({ page = 1, limit = 15 }) => {
+  const p = Math.max(Number(page) || 1, 1);
+  const l = Math.max(Number(limit) || 15, 1);
+  const skip = (p - 1) * l;
+
+  const [data, total] = await Promise.all([
+    ReturnOrder.find({})
+      .populate("user", "firstName lastName email phone")
+      .populate("assignedDriver", "firstName lastName email phone")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(l),
+    ReturnOrder.countDocuments({})
+  ]);
+
+  return {
+    data,
+    pagination: {
+      page: p,
+      limit: l,
+      total,
+      pages: Math.ceil(total / l),
+      hasNextPage: p * l < total,
+      hasPrevPage: p > 1
+    }
+  };
+};
+
+export const adminGetReturnOrderByIdService = async (id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) throw new Error("Order not found");
+  const order = await ReturnOrder.findById(id)
+    .populate("user", "firstName lastName email phone")
+    .populate("assignedDriver", "firstName lastName email phone")
+    .lean();
+  if (!order) throw new Error("Order not found");
+  return order;
+};
+
+export const adminDeleteReturnOrderService = async (id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) throw new Error("Order not found");
+  const deleted = await ReturnOrder.findByIdAndDelete(id);
+  if (!deleted) throw new Error("Order not found");
+  return true;
+};
