@@ -12,7 +12,7 @@ const PlanSchema = new mongoose.Schema(
       required: true
     },
 
-    features: {
+    displayFeatures: {
       type: [String],
       default: []
     },

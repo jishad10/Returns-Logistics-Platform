@@ -220,7 +220,9 @@ export const getRecentTransactionByIdService = async (userId) => {
           billingCycle: "$planData.billingCycle",
           price: "$planData.price",
           title: "$planData.title",
-          features: "$planData.features",
+          displayFeatures: {
+            $ifNull: ["$planData.displayFeatures", "$planData.features"]
+          },
           status: "$planData.status",
           emailNotifications: "$planData.emailNotifications",
           searchLimit: "$planData.searchLimit",
