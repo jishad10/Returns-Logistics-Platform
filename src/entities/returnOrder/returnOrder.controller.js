@@ -14,7 +14,10 @@ import {
   getMyAssignedReturnOrdersService,
   getMyCompletedReturnOrdersService,
   getReturnOrderDetailsService,
-  generateDriverRouteService
+  generateDriverRouteService,
+  adminGetAllReturnOrdersService,
+  adminGetReturnOrderByIdService,
+  adminDeleteReturnOrderService
 } from "./returnOrder.service.js";
 
 
@@ -404,5 +407,42 @@ export const getMyCompletedReturnOrders = async (req, res, next) => {
     );
   } catch (error) {
     return next(error);
+  }
+};
+
+
+
+
+
+export const adminGetAllReturnOrders = async (req, res, next) => {
+  try {
+    const result = await adminGetAllReturnOrdersService(req.query);
+    return generateResponse(res, 200, true, "Return orders fetched", result);
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const adminGetReturnOrderById = async (req, res, next) => {
+  try {
+    const order = await adminGetReturnOrderByIdService(req.params.id);
+    return generateResponse(res, 200, true, "Return order", order);
+  } catch (err) {
+    if (err.message === "Order not found") {
+      return generateResponse(res, 404, false, err.message, null);
+    }
+    return next(err);
+  }
+};
+
+export const adminDeleteReturnOrder = async (req, res, next) => {
+  try {
+    await adminDeleteReturnOrderService(req.params.id);
+    return generateResponse(res, 200, true, "Return order deleted", null);
+  } catch (err) {
+    if (err.message === "Order not found") {
+      return generateResponse(res, 404, false, err.message, null);
+    }
+    return next(err);
   }
 };

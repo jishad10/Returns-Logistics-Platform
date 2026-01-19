@@ -16,6 +16,9 @@ import {
   getMyCompletedReturnOrders,
   getReturnOrderDetails,
   generateDriverRoute,
+  adminGetAllReturnOrders,
+  adminGetReturnOrderById,
+  adminDeleteReturnOrder
 
 } from "./returnOrder.controller.js";
 
@@ -74,6 +77,31 @@ router.post(
   createReturnOrder
 );
 
+// Admin: full list (no status filter)
+router.get(
+  "/admin/return-orders",
+  verifyToken,
+  superAdminOrAdminMiddleware,
+  adminGetAllReturnOrders
+);
+
+// Admin: single by id
+router.get(
+  "/admin/return-orders/:id",
+  verifyToken,
+  superAdminOrAdminMiddleware,
+  adminGetReturnOrderById
+);
+
+// Admin: delete by id
+router.delete(
+  "/admin/return-orders/:id",
+  verifyToken,
+  superAdminOrAdminMiddleware,
+  adminDeleteReturnOrder
+);
+
+
 // LIST + DETAILS
 router.get("/", verifyToken, userMiddleware, getMyReturnOrders);
 
@@ -97,5 +125,8 @@ router.put(
 // USER review (only after completed)
 router.post("/:id/review", verifyToken, userMiddleware, addReviewToMyReturnOrder);
 router.get("/reviews", getAllReviews);
+
+
+
 
 export default router;
