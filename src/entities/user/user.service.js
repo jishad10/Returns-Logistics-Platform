@@ -169,7 +169,9 @@ export const rejectDriver = async ({ driverId, adminId, reason = '' }) => {
 /* ===================== PROFILE ===================== */
 
 export const getUserById = async (userId) => {
-  const user = await User.findById(userId).select('-password -__v');
+  const user = await User.findById(userId)
+    .select('-password -__v')
+    .populate('subscription.planId');
   if (!user) throw new Error('User not found');
   return user;
 };
@@ -208,7 +210,9 @@ export const deleteUser = async (userId) => {
 /* ===================== ADMIN ===================== */
 
 export const adminGetUserById = async (id) => {
-  const user = await User.findById(id).select('-password -__v');
+  const user = await User.findById(id)
+    .select('-password -__v')
+    .populate('subscription.planId');
   if (!user) throw new Error('User not found');
   return user;
 };
