@@ -111,7 +111,9 @@ export const loginUserService = async ({ email, password }) => {
   let accountType = null;
 
   // --- CHECK USER MODEL (USER + SUPER_ADMIN) ---
-  account = await User.findOne({ email }).select("+password");
+  account = await User.findOne({ email })
+    .select("+password")
+    .populate("subscription.planId");
 
   if (account) {
     if (account.role === "SUPER_ADMIN") accountType = "SUPER_ADMIN";
@@ -170,6 +172,10 @@ export const loginUserService = async ({ email, password }) => {
     responseUser.firstName = account.firstName;
     responseUser.lastName = account.lastName;
     responseUser.profileImage = account.profileImage || "";
+    responseUser.subscription = account.subscription || {};
+    responseUser.subscriptionUsage = account.subscriptionUsage || {};
+    responseUser.hasActiveSubscription = !!account.hasActiveSubscription;
+    responseUser.subscriptionExpireDate = account.subscriptionExpireDate;
   }
 
   // ADMIN RESPONSE FORMAT
