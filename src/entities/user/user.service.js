@@ -19,6 +19,7 @@ export const getAllUsers = async ({ page = 1, limit = 10, search, date }) => {
   const totalUsers = await User.countDocuments(filter);
   const users = await User.find(filter)
     .select('-password -createdAt -updatedAt -__v -verificationCode -verificationCodeExpires')
+    .populate('subscription.planId')  // ← ADD THIS LINE
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
     .limit(limit);
@@ -198,7 +199,8 @@ export const updateUser = async ({ id, files = {}, ...updateData }) => {
   return await User.findByIdAndUpdate(id, updateData, {
     new: true,
     runValidators: true
-  }).select('-password -__v');
+  }).select('-password -__v')
+  .populate('subscription.planId');
 };
 
 export const deleteUser = async (userId) => {
@@ -221,7 +223,8 @@ export const adminUpdateUser = async ({ id, ...data }) => {
   const user = await User.findByIdAndUpdate(id, data, {
     new: true,
     runValidators: true
-  }).select('-password -__v');
+  }).select('-password -__v')
+  .populate('subscription.planId');
 
   if (!user) throw new Error('User not found');
   return user;
@@ -247,7 +250,8 @@ export const createAvatarProfile = async (id, files) => {
     id,
     { profileImage: upload.url },
     { new: true }
-  ).select('-password -__v');
+  ).select('-password -__v')
+  .populate('subscription.planId');
 };
 
 export const updateAvatarProfile = createAvatarProfile;
@@ -263,7 +267,8 @@ export const deleteAvatarProfile = async (id) => {
     id,
     { profileImage: '' },
     { new: true }
-  ).select('-password -__v');
+  ).select('-password -__v')
+  .populate('subscription.planId');
 };
 
 /* ===================== MULTIPLE AVATAR ===================== */
@@ -284,7 +289,8 @@ export const createMultipleAvatar = async (id, files) => {
     id,
     { multiProfileImage: urls },
     { new: true }
-  ).select('-password -__v');
+  ).select('-password -__v')
+  .populate('subscription.planId');
 };
 
 export const updateMultipleAvatar = createMultipleAvatar;
@@ -303,7 +309,8 @@ export const deleteMultipleAvatar = async (id) => {
     id,
     { multiProfileImage: [] },
     { new: true }
-  ).select('-password -__v');
+  ).select('-password -__v')
+  .populate('subscription.planId');
 };
 
 /* ===================== PDF ===================== */
@@ -317,7 +324,8 @@ export const createUserPDF = async (id, files) => {
     id,
     { pdfFile: upload.url },
     { new: true }
-  ).select('-password -__v');
+  ).select('-password -__v')
+  .populate('subscription.planId');
 };
 
 export const updateUserPDF = createUserPDF;
@@ -333,5 +341,6 @@ export const deleteUserPDF = async (id) => {
     id,
     { pdfFile: null },
     { new: true }
-  ).select('-password -__v');
+  ).select('-password -__v')
+  .populate('subscription.planId');
 };
