@@ -344,3 +344,5 @@ export const deleteUserPDF = async (id) => {
   ).select('-password -__v')
   .populate('subscription.planId');
 };
+
+/* ===================== SUBSCRIPTION ===================== */
