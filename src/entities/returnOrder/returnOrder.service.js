@@ -1707,20 +1707,56 @@ export const assignDriverToReturnOrdersService = async (
 
 
 // Update the existing getMyAssignedReturnOrdersService
+// export const getMyAssignedReturnOrdersService = async (driverId) => {
+//   const orders = await ReturnOrder.find({
+//     assignedDriver: driverId,
+//     assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
+//     status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] } // ✅ Include in-progress statuses
+//   })
+//     .populate("user", "firstName lastName email phone")
+//     .select(
+//       "status customer pricing stores createdAt updatedAt assignedAt assignmentStatus"
+//     )
+//     .sort({ assignedAt: 1 }); // ✅ Oldest assignments first
+
+//   return orders;
+// };
+
+
+
 export const getMyAssignedReturnOrdersService = async (driverId) => {
   const orders = await ReturnOrder.find({
     assignedDriver: driverId,
     assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
-    status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] } // ✅ Include in-progress statuses
+    status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] }
   })
-    .populate("user", "firstName lastName email phone")
+    .populate({
+      path: "user",
+      select: "firstName lastName email phone subscription",
+      populate: {
+        path: "subscription.planId",
+        model: "Plan",
+        select: `
+          title
+          name
+          price
+          billingCycle
+          displayFeatures
+          numberOfPackages
+          limits
+          entitlements
+          status
+        `
+      }
+    })
     .select(
       "status customer pricing stores createdAt updatedAt assignedAt assignmentStatus"
     )
-    .sort({ assignedAt: 1 }); // ✅ Oldest assignments first
+    .sort({ assignedAt: 1 });
 
   return orders;
 };
+
 
 
 
