@@ -1608,7 +1608,8 @@ export const generateDriverRouteService = async ({
       address: o.customer.pickupLocation.address,
       lat: o.customer.pickupLocation.lat,
       lng: o.customer.pickupLocation.lng,
-      orderIndex: index
+      orderIndex: index,
+      id: o._id
     })),
     polyline: route.overview_polyline.points,
     totalDistance: route.legs.reduce(
