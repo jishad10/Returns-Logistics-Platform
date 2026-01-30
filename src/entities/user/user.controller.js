@@ -152,20 +152,22 @@ export const rejectDriverController = async (req, res) => {
 export const getUserProfileController = async (req, res) => {
   try {
     const userId = req.user._id;
-    console.log('User ID:', userId); // Debugging line
 
-    const user = await getUserById(userId);
-
-    const agg = await ReturnOrder.aggregate([
-      { $match: { user: new mongoose.Types.ObjectId(userId) } },
-      { $group: { _id: null, totalPackages: { $sum: '$numberOfPackages' } } }
+    const [user, agg, totalReturnOrders] = await Promise.all([
+      getUserById(userId),
+      ReturnOrder.aggregate([
+        { $match: { user: new mongoose.Types.ObjectId(userId) } },
+        { $group: { _id: null, totalPackages: { $sum: '$numberOfPackages' } } }
+      ]),
+      ReturnOrder.countDocuments({ user: new mongoose.Types.ObjectId(userId) })
     ]);
 
     const totalPackages = agg?.[0]?.totalPackages || 0;
 
     generateResponse(res, 200, true, 'User profile fetched successfully', {
       user,
-      totalPackages
+      totalPackages,
+      totalReturnOrders
     });
   } catch (error) {
     generateResponse(res, 500, false, 'Failed to fetch user profile', null);
