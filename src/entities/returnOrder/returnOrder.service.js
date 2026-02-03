@@ -1563,12 +1563,12 @@ export const generateDriverRouteService = async ({
   }
 
   // Fetch assigned orders only
-  const orders = await ReturnOrder.find({
-    _id: { $in: orderIds },
-    assignedDriver: driverId,
-    assignmentStatus: "ASSIGNED",
-    status: { $nin: ["CANCELLED", "COMPLETED"] }
-  }).select("customer.pickupLocation customer.fullName");
+const orders = await ReturnOrder.find({
+  _id: { $in: orderIds },
+  assignedDriver: driverId,
+  assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
+  status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] }
+}).select("customer.pickupLocation customer.fullName");
 
   if (!orders.length) {
     throw new Error("No valid assigned orders found");
