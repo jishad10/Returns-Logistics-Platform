@@ -1538,7 +1538,6 @@ export const getPendingReturnOrdersAdminService = async ({
 // };
 
 
-
 export const generateDriverRouteService = async ({
   driverId,
   orderIds,
@@ -1568,7 +1567,7 @@ const orders = await ReturnOrder.find({
   assignedDriver: driverId,
   assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
   status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] }
-}).select("customer.pickupLocation customer.fullName");
+}).select("customer.pickupLocation customer.fullName status");
 
   if (!orders.length) {
     throw new Error("No valid assigned orders found");
@@ -1609,7 +1608,8 @@ const orders = await ReturnOrder.find({
       lat: o.customer.pickupLocation.lat,
       lng: o.customer.pickupLocation.lng,
       orderIndex: index,
-      id: o._id
+      id: o._id,
+      status: o.status
     })),
     polyline: route.overview_polyline.points,
     totalDistance: route.legs.reduce(
@@ -1624,9 +1624,7 @@ const orders = await ReturnOrder.find({
       waypoints.length === 1 ? [0] : route.waypoint_order || [],
     legs: route.legs
   };
-
 };
-
 
 
 export const assignDriverToReturnOrdersService = async (
