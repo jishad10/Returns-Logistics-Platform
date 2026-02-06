@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { refreshTokenSecrete, accessTokenSecrete, emailExpires, accessTokenExpires, refreshTokenExpires } from '../../core/config/config.js';
 import sendEmail from '../../lib/sendEmail.js';
 import verificationCodeTemplate from '../../lib/emailTemplates.js';
+import { welcomeEmailTemplate } from '../../lib/authEmail.js';
 import RoleType from '../../lib/types.js';
 import { cloudinaryUpload } from '../../lib/cloudinaryUpload.js';
 import Team from '../team/team.model.js';
@@ -16,6 +17,20 @@ export const registerUserService = async ({ firstName, lastName, email, password
   const newUser = new User({ firstName, lastName, email, password, phone, pickupAddress });
   const user = await newUser.save();
 
+  // Send welcome email (non-blocking for main flow)
+  try {
+    if (email) {
+      const html = welcomeEmailTemplate({ firstName, lastName });
+      await sendEmail({
+        to: email,
+        subject: 'Thanks for signing up',
+        html,
+      });
+    }
+  } catch (emailError) {
+    console.error('Failed to send welcome email:', emailError);
+  }
+
   const { _id, role, profileImage, drivingLicense } = user;
   return { _id, firstName, lastName, email, phone, pickupAddress, role, profileImage, drivingLicense };
 };
@@ -27,7 +42,6 @@ export const registerDriverService = async ({
   email,
   password,
   phone,
-  location,
   drivingLicenseFile
 }) => {
   // check existing user
@@ -36,15 +50,15 @@ export const registerDriverService = async ({
     throw new Error('User already registered.');
   }
 
-  // validate location
-  if (
-    !location ||
-    typeof location.lat !== 'number' ||
-    typeof location.lng !== 'number' ||
-    !location.address
-  ) {
-    throw new Error('Driver location is required.');
-  }
+  // // validate location
+  // if (
+  //   !location ||
+  //   typeof location.lat !== 'number' ||
+  //   typeof location.lng !== 'number' ||
+  //   !location.address
+  // ) {
+  //   throw new Error('Driver location is required.');
+  // }
 
   // driving license required
   if (!drivingLicenseFile) {
@@ -63,15 +77,15 @@ export const registerDriverService = async ({
   }
 
   // format geo location
-  const formattedLocation = {
-    address: location.address,
-    lat: location.lat,
-    lng: location.lng,
-    location: {
-      type: 'Point',
-      coordinates: [location.lng, location.lat]
-    }
-  };
+  // const formattedLocation = {
+  //   address: location.address,
+  //   lat: location.lat,
+  //   lng: location.lng,
+  //   location: {
+  //     type: 'Point',
+  //     coordinates: [location.lng, location.lat]
+  //   }
+  // };
 
   // create driver
   const newDriver = new User({
@@ -82,13 +96,27 @@ export const registerDriverService = async ({
     phone,
     role: RoleType.DRIVER,
     driverRequestStatus: 'PENDING',
-    location: formattedLocation,
+ 
 
     // store only URL (matches schema)
     drivingLicense: uploadResult.secure_url
   });
 
   const driver = await newDriver.save();
+
+  // Send welcome email (non-blocking)
+  try {
+    if (email) {
+      const html = welcomeEmailTemplate({ firstName, lastName });
+      await sendEmail({
+        to: email,
+        subject: 'Thanks for signing up',
+        html,
+      });
+    }
+  } catch (emailError) {
+    console.error('Failed to send welcome email:', emailError);
+  }
 
   return {
     _id: driver._id,
@@ -99,7 +127,6 @@ export const registerDriverService = async ({
     role: driver.role,
     driverRequestStatus: driver.driverRequestStatus,
     drivingLicense: driver.drivingLicense,
-    location: driver.location
   };
 };
 

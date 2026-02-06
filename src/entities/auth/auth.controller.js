@@ -47,7 +47,7 @@ export const registerDriver = async (req, res, next) => {
     email,
     password,
     phone,
-    location,
+ 
   } = req.body;
 
   const drivingLicenseFile = req.files?.drivingLicense?.[0];
@@ -59,7 +59,6 @@ export const registerDriver = async (req, res, next) => {
       email,
       password,
       phone,
-      location: typeof location === 'string' ? JSON.parse(location) : location,
       drivingLicenseFile
     });
 
