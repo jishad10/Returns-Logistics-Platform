@@ -10,6 +10,7 @@ import revenueRoutes from "../../entities/revenue/revenue.routes.js";
 import dashboardRoutes from "../../entities/dashboard/dashboard.routes.js";
 import teamRoutes from "../../entities/team/team.routes.js";
 import driverWorkSessionRoutes from "../../entities/DriverWorkSession/driverWorkSession.routes.js";
+import bannerRoutes from "../../entities/banner/banner.routes.js";
 
 
 const router = express.Router();
@@ -26,6 +27,7 @@ router.use("/v1/revenue", revenueRoutes);
 router.use("/v1/dashboard", dashboardRoutes);
 router.use("/v1/team", teamRoutes);
 router.use("/v1/driver-work-session", driverWorkSessionRoutes);
+router.use("/v1/banner", bannerRoutes);
 
 
 export default router;
