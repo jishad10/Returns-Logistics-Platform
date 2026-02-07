@@ -6,6 +6,12 @@ export const createBannerService = async ({ title, description, additionalInfo, 
     throw new Error('Title is required');
   }
 
+  // Enforce one banner per user; must delete existing before creating another
+  const existing = await Banner.findOne({ createdBy: userId || null });
+  if (existing) {
+    throw new Error('You already have a banner. Delete it before creating a new one.');
+  }
+
   let mediaUrl = '';
 
   if (mediaFile?.path) {

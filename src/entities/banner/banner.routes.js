@@ -15,7 +15,7 @@ const router = express.Router();
 router.get('/:bannerId', getBannerById);
 
 // Admin protected
-router.get('/', verifyToken, superAdminOrAdminMiddleware, listBanners);
+router.get('/', listBanners);
 router.post(
   '/',
   verifyToken,
