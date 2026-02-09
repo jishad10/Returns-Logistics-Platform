@@ -902,11 +902,6 @@ const totalAmount = baseAmount + extraFees;
       { session }
     );
 
-    /**
-     * --------------------------------
-     * 📊 INCREMENT USAGE (NEW)
-     * --------------------------------
-     */
     user.subscriptionUsage.returnOrdersUsed += 1;
     await user.save({ session });
 
@@ -918,17 +913,20 @@ const totalAmount = baseAmount + extraFees;
      * SEND CONFIRMATION EMAIL (SAFE)
      * -------------------------------
      */
-    try {
-      if (parsedCustomer.email) {
-        const html = returnOrderCreatedTemplate(createdOrder);
-        await sendEmail({
-          to: parsedCustomer.email,
-          subject: "Your return order has been created",
-          html
-        });
+    if (createdOrder.pricing.totalAmount === 0) {
+      try {
+        if (parsedCustomer.email) {
+          const html = returnOrderCreatedTemplate(createdOrder);
+
+          await sendEmail({
+            to: parsedCustomer.email,
+            subject: "Your return order has been created",
+            html
+          });
+        }
+      } catch (emailError) {
+        console.error("Email send failed:", emailError);
       }
-    } catch (emailError) {
-      console.error("Email send failed:", emailError);
     }
 
     return createdOrder;
@@ -938,7 +936,6 @@ const totalAmount = baseAmount + extraFees;
     throw error;
   }
 };
-
 
 
 
