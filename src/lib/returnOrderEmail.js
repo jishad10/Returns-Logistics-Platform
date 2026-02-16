@@ -19,7 +19,10 @@ export const returnOrderCreatedTemplate = (order) => {
       <ul>
         <li><strong>Order ID:</strong> ${order._id}</li>
         <li><strong>Status:</strong> ${order.status}</li>
-        <li><strong>Created At:</strong> ${new Date(order.createdAt).toLocaleString()}</li>
+        <li><strong>Created At:</strong> ${new Date(order.createdAt).toLocaleString("en-US", {
+  timeZone: "America/New_York"
+})
+}</li>
       </ul>
 
       <h3>Pickup Details</h3>
@@ -29,25 +32,28 @@ export const returnOrderCreatedTemplate = (order) => {
         <li><strong>Email:</strong> ${customer.email || "N/A"}</li>
       </ul>
 
-      <h3>Stores & Packages</h3>
-      <ul>
-        ${stores
-          .map(
-            (s) => `
-              <li>
-                <strong>Store:</strong> ${s.store} <br/>
-                <strong>Packages:</strong> ${s.numberOfPackages}
-              </li>
-            `
-          )
-          .join("")}
-      </ul>
+<h3>Stores & Packages</h3>
+<ul>
+  ${stores
+    .map(
+      (s) => `
+        <li>
+          <strong>Store:</strong> ${
+            s.store === "OTHER"
+              ? (s.otherStoreName || "Other")
+              : s.store
+          } <br/>
+          <strong>Packages:</strong> ${s.numberOfPackages}
+        </li>
+      `
+    )
+    .join("")}
+</ul>
+
 
       <h3>Pricing</h3>
       <ul>
-        <li><strong>Base Amount:</strong> $${pricing.baseAmount?.toFixed(2) ?? "0.00"}</li>
         <li><strong>Extra Fees:</strong> $${pricing.extraFees?.toFixed(2) ?? "0.00"}</li>
-        <li><strong>Total Amount:</strong> $${pricing.totalAmount?.toFixed(2) ?? "0.00"}</li>
       </ul>
 
       <p>We will notify you as soon as a driver is on the way.</p>
