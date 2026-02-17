@@ -75,7 +75,7 @@ export const returnOrderStatusUpdateTemplate = ({ order, status }) => {
 
   return `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
-      <h2>Return order update</h2>
+      <h2>Return orders update</h2>
       <p>Hi ${fullName},</p>
       <p>Status: <strong>${readableStatus}</strong></p>
 
