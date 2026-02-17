@@ -1746,7 +1746,7 @@ export const getMyAssignedReturnOrdersService = async (driverId) => {
       }
     })
     .select(
-      "status customer pricing stores createdAt updatedAt assignedAt assignmentStatus"
+      "status customer pricing stores createdAt updatedAt assignedAt assignmentStatus rushService"
     )
     .sort({ assignedAt: 1 });
 
