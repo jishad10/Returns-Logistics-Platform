@@ -1564,7 +1564,7 @@ const orders = await ReturnOrder.find({
   assignedDriver: driverId,
   assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
   status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] }
-}).select("customer.pickupLocation customer.fullName status");
+}).select("customer.pickupLocation customer.fullName status rushService");
 
   if (!orders.length) {
     throw new Error("No valid assigned orders found");
@@ -1606,7 +1606,8 @@ const orders = await ReturnOrder.find({
       lng: o.customer.pickupLocation.lng,
       orderIndex: index,
       id: o._id,
-      status: o.status
+      status: o.status,
+      rushService: o.rushService
     })),
     polyline: route.overview_polyline.points,
     totalDistance: route.legs.reduce(
