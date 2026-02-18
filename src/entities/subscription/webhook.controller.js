@@ -4,6 +4,7 @@ import User from "../auth/auth.model.js";
 import ReturnOrder from "../returnOrder/returnOrder.model.js";
 import Payment from "../payment/payment.model.js";
 import { returnOrderCreatedTemplate } from "../../lib/returnOrderEmail.js";
+import { packagePurchaseTemplate } from "../../lib/packagePurchaseEmail.js";
 import sendEmail from "../../lib/sendEmail.js";
 
 
@@ -129,6 +130,26 @@ export const stripeWebhook = async (req, res) => {
       user.subscriptionExpireDate = endDate;
 
       await user.save();
+
+      try {
+        if (user.email) {
+          const html = packagePurchaseTemplate({
+            user,
+            plan,
+            billingCycle,
+            startDate,
+            endDate
+          });
+
+          await sendEmail({
+            to: user.email,
+            subject: "Your package purchase is confirmed",
+            html
+          });
+        }
+      } catch (emailError) {
+        console.error("Package purchase email failed:", emailError);
+      }
     }
 
     res.status(200).send("Webhook received");
