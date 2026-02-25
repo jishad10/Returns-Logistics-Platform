@@ -370,37 +370,59 @@ export const getDashboardReturnOrdersService = async ({
     { $skip: (p - 1) * l },
     { $limit: l },
     {
-      $lookup: {
-        from: "users",
-        localField: "user",
-        foreignField: "_id",
-        as: "user"
-      }
-    },
-    { $unwind: "$user" },
-    {
-      $project: {
-        _id: 1,
-        status: 1,
-        paymentStatus: 1,
-        assignmentStatus: 1,
-        createdAt: 1,
-        updatedAt: 1,
-        stores: 1,
-        pricing: 1,
-        options: 1,
-        customer: 1,
-        review: 1,
-        user: {
-          _id: "$user._id",
-          firstName: "$user.firstName",
-          lastName: "$user.lastName",
-          email: "$user.email",
-          phone: "$user.phone",
-          role: "$user.role"
+    $lookup: {
+      from: "users",
+      localField: "user",
+      foreignField: "_id",
+      as: "user"
+    }
+  },
+  { $unwind: "$user" },
+
+  // 🔥 PLAN POPULATE
+  {
+    $lookup: {
+      from: "plans",
+      localField: "user.subscription.planId",
+      foreignField: "_id",
+      as: "plan"
+    }
+  },
+  {
+    $unwind: {
+      path: "$plan",
+      preserveNullAndEmptyArrays: true
+    }
+  },
+
+  {
+    $project: {
+      _id: 1,
+      status: 1,
+      paymentStatus: 1,
+      assignmentStatus: 1,
+      createdAt: 1,
+      updatedAt: 1,
+      stores: 1,
+      pricing: 1,
+      options: 1,
+      customer: 1,
+      review: 1,
+      user: {
+        _id: "$user._id",
+        firstName: "$user.firstName",
+        lastName: "$user.lastName",
+        email: "$user.email",
+        phone: "$user.phone",
+        role: "$user.role",
+        subscription: {
+          startDate: "$user.subscription.startDate",
+          endDate: "$user.subscription.endDate",
+          plan: "$plan"
         }
       }
     }
+  }
   ];
 
   const [items, totalOrders] = await Promise.all([
