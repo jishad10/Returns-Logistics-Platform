@@ -33,15 +33,15 @@ export const createAdminService = async ({ name, email, permissions, createdBy }
     subject: "Your Admin Account Credentials",
     html: `
       <h2>Welcome, ${name}</h2>
-      <p>You have been added as an admin to Muse Gala.</p>
+      <p>You have been added as an admin to Easy Returns.</p>
 
       <p><strong>Email:</strong> ${email}</p>
       <p><strong>Password:</strong> ${password}</p>
 
-      <p>Please login and change your password immediately.</p>
+      <p>Please login with these credentials.</p>
 
       <br/>
-      <p>Regards,<br/>Muse Gala Team</p>
+      <p>Regards,<br/>The Support Team</p>
     `,
   });
 
