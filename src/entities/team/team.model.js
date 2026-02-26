@@ -27,6 +27,8 @@ const teamSchema = new mongoose.Schema(
           "Orders request",
           "User Management",
           "Subscription Management",
+          "Banner Management",
+          "Contacts Management",
           "Settings",
           "All Access"
         ]
