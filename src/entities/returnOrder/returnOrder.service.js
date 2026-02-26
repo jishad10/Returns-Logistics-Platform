@@ -985,9 +985,16 @@ export const getMyReturnOrderByIdService = async (userId, orderId) => {
 
 
 export const getReturnOrderDetailsService = async (orderId) => {
-const order = await ReturnOrder.findById(orderId)
-    .populate("user", "fullName email phone")
-    .populate("assignedDriver", "fullName email phone")
+  const order = await ReturnOrder.findById(orderId)
+    .populate({
+      path: "user",
+      select: "firstName lastName email phone subscription",
+      populate: {
+        path: "subscription.planId",
+        model: "Plan"
+      }
+    })
+    .populate("assignedDriver", "firstName lastName email phone")
     .lean();
 
   if (!order) {
