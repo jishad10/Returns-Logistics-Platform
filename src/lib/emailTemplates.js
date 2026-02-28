@@ -101,7 +101,14 @@ export const getConflictAfterPaymentTemplate = ({
         <li><strong>Refund Status:</strong> Refund automatically processed</li>
       </ul>
 
-      <p><strong>Time:</strong> ${new Date().toLocaleString()}</p>
+      <p><strong>Time:</strong> ${new Date().toLocaleString("en-US", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      })}</p>
 
       <br />
       <p style="color: red;">

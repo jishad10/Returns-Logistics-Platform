@@ -20,9 +20,14 @@ export const returnOrderCreatedTemplate = (order) => {
         <li><strong>Order ID:</strong> ${order._id}</li>
         <li><strong>Status:</strong> ${order.status}</li>
         <li><strong>Created At:</strong> ${new Date(order.createdAt).toLocaleString("en-US", {
-  timeZone: "America/New_York"
-})
-}</li>
+          timeZone: "America/New_York",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true
+        })}</li>
       </ul>
 
       <h3>Pickup Details</h3>
