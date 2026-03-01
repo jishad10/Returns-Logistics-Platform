@@ -7,6 +7,22 @@ import {
   emailFrom,
 } from "../core/config/config.js"; 
 
+// Format Date header without seconds to avoid showing them in email clients
+const formatEmailDateHeader = (value = new Date()) => {
+  const d = new Date(value);
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  const dayName = days[d.getUTCDay()];
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const month = months[d.getUTCMonth()];
+  const year = d.getUTCFullYear();
+  const hour = String(d.getUTCHours()).padStart(2, "0");
+  const minute = String(d.getUTCMinutes()).padStart(2, "0");
+
+  return `${dayName}, ${day} ${month} ${year} ${hour}:${minute} +0000`;
+};
+
 const sendEmail = async ({ to, subject, html }) => {
   try {
     const transporter = nodemailer.createTransport({
@@ -24,6 +40,7 @@ const sendEmail = async ({ to, subject, html }) => {
       to,
       subject,
       html,
+      date: formatEmailDateHeader(),
     };
 
     await transporter.sendMail(mailOptions);
