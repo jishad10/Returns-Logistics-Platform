@@ -18,6 +18,7 @@ import { globalLimiter } from './lib/limit.js';
 import appRouter from './core/app/appRouter.js';
 import bodyParser from 'body-parser';
 import { stripePaymentWebhook, stripeWebhook } from './entities/subscription/webhook.controller.js';
+import { startSubscriptionCron } from './lib/subscriptionCron.js';
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -67,6 +68,9 @@ app.use(notFound);
 app.use(errorHandler);
 
 logger.info('Middleware stack initialized');
+
+startSubscriptionCron();
+
 
 export  { app }; 
 
