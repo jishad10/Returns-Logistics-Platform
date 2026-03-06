@@ -68,7 +68,7 @@ export const getConflictAfterPaymentTemplate = ({
 
   return `
     <div style="font-family: Arial, sans-serif; padding: 20px;">
-      <h2>⚠️ Booking Conflict Detected After Payment</h2>
+      <h2>⚠️ Booking Conflict Detected After Payment so do the next things </h2>
 
       <p><strong>Customer Details:</strong></p>
       <ul>
