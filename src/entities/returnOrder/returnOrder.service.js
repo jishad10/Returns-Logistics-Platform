@@ -1542,6 +1542,98 @@ export const getPendingReturnOrdersAdminService = async ({
 // };
 
 
+// last one good one
+
+// export const generateDriverRouteService = async ({
+//   driverId,
+//   orderIds,
+//   currentLocation
+// }) => {
+//   // Fetch driver (fallback location)
+//   const driver = await User.findById(driverId).select("location");
+
+//   if (!driver) {
+//     throw new Error("Driver not found");
+//   }
+
+//   // Determine origin
+//   let origin;
+
+//   if (currentLocation?.lat && currentLocation?.lng) {
+//     origin = `${currentLocation.lat},${currentLocation.lng},${currentLocation.address || ''}`;
+//   } else if (driver.location?.lat && driver.location?.lng) {
+//     origin = `${driver.location.lat},${driver.location.lng},${driver.location.address || ''}`;
+//   } else {
+//     throw new Error("Driver location not available");
+//   }
+
+//   // Fetch assigned orders only
+// const orders = await ReturnOrder.find({
+//   _id: { $in: orderIds },
+//   assignedDriver: driverId,
+//   assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
+//   status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] }
+// }).select("customer.pickupLocation customer.fullName status rushService");
+
+//   if (!orders.length) {
+//     throw new Error("No valid assigned orders found");
+//   }
+
+//   // Prepare waypoints
+//   const waypoints = orders.map(o =>
+//     `${o.customer.pickupLocation.lat},${o.customer.pickupLocation.lng}`
+//   );
+
+//   const destination = waypoints.length === 1 ? waypoints[0] : origin;
+
+//   // Google Directions API
+//   const response = await axios.get(
+//     "https://maps.googleapis.com/maps/api/directions/json",
+//     {
+//       params: {
+//         origin,
+//         destination,
+//         waypoints:
+//           waypoints.length > 1
+//             ? `optimize:true|${waypoints.join("|")}`
+//             : undefined,
+//         key: process.env.GOOGLE_MAPS_API_KEY
+//       }
+//     }
+//   );
+
+//   const route = response.data.routes?.[0];
+//   if (!route) throw new Error("Failed to generate route");
+
+//   // Clean response
+//   return {
+//     origin,
+//     pickups: orders.map((o, index) => ({
+//      customer: o.customer.fullName,
+//       address: o.customer.pickupLocation.address,
+//       lat: o.customer.pickupLocation.lat,
+//       lng: o.customer.pickupLocation.lng,
+//       orderIndex: index,
+//       id: o._id,
+//       status: o.status,
+//       rushService: o.rushService
+//     })),
+//     polyline: route.overview_polyline.points,
+//     totalDistance: route.legs.reduce(
+//       (sum, leg) => sum + leg.distance.value,
+//       0
+//     ),
+//     totalDuration: route.legs.reduce(
+//       (sum, leg) => sum + leg.duration.value,
+//       0
+//     ),
+//     optimizedOrder:
+//       waypoints.length === 1 ? [0] : route.waypoint_order || [],
+//     legs: route.legs
+//   };
+// };
+
+
 export const generateDriverRouteService = async ({
   driverId,
   orderIds,
@@ -1566,12 +1658,21 @@ export const generateDriverRouteService = async ({
   }
 
   // Fetch assigned orders only
-const orders = await ReturnOrder.find({
-  _id: { $in: orderIds },
-  assignedDriver: driverId,
-  assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
-  status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] }
-}).select("customer.pickupLocation customer.fullName status rushService");
+  const orders = await ReturnOrder.find({
+    _id: { $in: orderIds },
+    assignedDriver: driverId,
+    assignmentStatus: { $in: ["ASSIGNED", "ACCEPTED"] },
+    status: { $in: ["PENDING", "ON_MY_WAY", "PICKED_UP"] }
+  })
+  .select("customer.pickupLocation customer.fullName status rushService user")
+  .populate({
+    path: "user",
+    select: "subscription",
+    populate: {
+      path: "subscription.planId",
+      select: "title"
+    }
+  });
 
   if (!orders.length) {
     throw new Error("No valid assigned orders found");
@@ -1607,14 +1708,15 @@ const orders = await ReturnOrder.find({
   return {
     origin,
     pickups: orders.map((o, index) => ({
-     customer: o.customer.fullName,
+      customer: o.customer.fullName,
       address: o.customer.pickupLocation.address,
       lat: o.customer.pickupLocation.lat,
       lng: o.customer.pickupLocation.lng,
       orderIndex: index,
       id: o._id,
       status: o.status,
-      rushService: o.rushService
+      rushService: o.rushService,
+      planTitle: o.user?.subscription?.planId?.title || null
     })),
     polyline: route.overview_polyline.points,
     totalDistance: route.legs.reduce(
