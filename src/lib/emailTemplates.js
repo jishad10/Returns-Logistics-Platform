@@ -1,4 +1,4 @@
-// ✅ ESM
+// ESM
 const verificationCodeTemplate = (code) => `
   <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #ddd; padding: 20px; border-radius: 10px; background-color: #f9f9f9;">
     <h1 style="color: #333; text-align: center;">Verification Code</h1>
@@ -141,6 +141,34 @@ export const getPaymentSuccessForAdminTemplate = ({ name, email, phone, eventId,
       <br />
       <p>This booking has been paid and confirmed via Stripe.</p>
       <p>Please make necessary arrangements for the event.</p>
+    </div>
+  `;
+};
+
+
+export const subscriptionExpiredTemplate = ({ user = {}, plan = {} }) => {
+  const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim() || "there";
+  const planName = plan?.title || plan?.name || "Your plan";
+
+  return `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
+      <h2>Your subscription has expired</h2>
+
+      <p>Hi ${fullName},</p>
+      <p>
+        Your <strong>${planName}</strong> subscription has expired. 
+        You no longer have access to premium features.
+      </p>
+
+      <h3>What happens now?</h3>
+      <ul>
+        <li>Your account has been moved to the free tier</li>
+        <li>Any usage limits have been reset</li>
+        <li>You can renew anytime to restore full access</li>
+      </ul>
+
+      <p>If you have any questions, just reply to this email and we'll help.</p>
+      <p>Thank you,<br/>The Support Team</p>
     </div>
   `;
 };
