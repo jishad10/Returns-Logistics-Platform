@@ -1259,26 +1259,39 @@ export const addReviewToReturnOrderService = async (userId, orderId, { rating, c
   return order;
 };
 
+
 export const getAllReviewsService = async ({ page = 1, limit = 10 }) => {
   page = Number(page);
   limit = Number(limit);
 
   const filter = { "review.rating": { $ne: null } };
-
   const skip = (page - 1) * limit;
 
-  const [data, totalData] = await Promise.all([
+  const [data, totalData, ratingStats] = await Promise.all([
     ReturnOrder.find(filter)
       .select("review customer.fullName returnStore status createdAt updatedAt")
       .sort({ "review.reviewedAt": -1 })
       .skip(skip)
       .limit(limit),
     ReturnOrder.countDocuments(filter),
+    ReturnOrder.aggregate([
+      { $match: filter },
+      {
+        $group: {
+          _id: null,
+          avgRating: { $avg: "$review.rating" },
+          ratingCount: { $sum: 1 },
+        },
+      },
+    ]),
   ]);
 
   const totalPages = Math.ceil(totalData / limit);
+  const { avgRating = 0, ratingCount = 0 } = ratingStats[0] ?? {};
 
   return {
+    avgRating: Math.round(avgRating * 10) / 10, // e.g. 4.3
+    ratingCount,
     data,
     pagination: {
       currentPage: page,
@@ -1289,6 +1302,7 @@ export const getAllReviewsService = async ({ page = 1, limit = 10 }) => {
     },
   };
 };
+
 
 export const adminGetPickupHistoryService = async ({
   page = 1,
