@@ -83,7 +83,7 @@ export const returnOrderStatusUpdateTemplate = ({ order, status }) => {
       ? `
       <h3>We’d love your feedback</h3>
       <p>Thanks for choosing our service. If you enjoyed the experience, please share a quick review — it helps us keep improving.</p>
-      <p><a href="https://ezreturn.pro/user/review?returnId=${encodeURIComponent(order._id)}" style="color: #0f62fe;">Leave a review</a></p>
+      <p><a href="https://ezreturn.pro/user/review/${encodeURIComponent(order._id)}" style="color: #0f62fe;">Leave a review</a></p>
     `
       : "";
 
