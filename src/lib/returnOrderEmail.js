@@ -78,6 +78,15 @@ export const returnOrderStatusUpdateTemplate = ({ order, status }) => {
     COMPLETED: "Return completed",
   }[status] || status;
 
+  const reviewBlock =
+    status === "COMPLETED"
+      ? `
+      <h3>We’d love your feedback</h3>
+      <p>Thanks for choosing our service. If you enjoyed the experience, please share a quick review — it helps us keep improving.</p>
+      <p><a href="https://ezreturn.pro/user/review?returnId=${encodeURIComponent(order._id)}" style="color: #0f62fe;">Leave a review</a></p>
+    `
+      : "";
+
   return `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
       <h2>Return orders update</h2>
@@ -90,6 +99,7 @@ export const returnOrderStatusUpdateTemplate = ({ order, status }) => {
         <li><strong>Current Status:</strong> ${order.status}</li>
         <li><strong>Pickup Address:</strong> ${customer.pickupLocation?.address || "N/A"}</li>
       </ul>
+      ${reviewBlock}
       <p>Thanks,<br/>Support Team</p>
     </div>
   `;
