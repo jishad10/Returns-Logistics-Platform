@@ -103,7 +103,7 @@ export const loginUser = async (req, res, next) => {
       return generateResponse(res, 400, false, 'Invalid password', null);
     }
 
-    // ✅ DRIVER APPROVAL ERROR
+    // ✅ DRIVER APPROVAL ERROR....
     if (error.message === 'Driver not approved') {
       return generateResponse(
         res,
