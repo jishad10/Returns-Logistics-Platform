@@ -56,7 +56,7 @@ export const createAdminService = async ({ name, email, permissions, createdBy }
     status: admin.status,
   };
 };
-
+ 
 
 export const getAllAdminsService = async ({ page, limit, search, status }) => {
   const filter = {};
