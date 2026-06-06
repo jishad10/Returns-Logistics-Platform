@@ -881,7 +881,7 @@ const totalAmount = baseAmount + extraFees;
 
     /**
      * -------------------------------
-     * CREATE RETURN ORDER
+     * CREATE RETURN ORDER WITHIN TRANSACTION
      * -------------------------------
      */
     const [createdOrder] = await ReturnOrder.create(
