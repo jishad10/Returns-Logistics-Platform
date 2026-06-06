@@ -87,6 +87,15 @@ export const returnOrderStatusUpdateTemplate = ({ order, status }) => {
     `
       : "";
 
+  const googleReviewBlock =
+    status === "COMPLETED"
+      ? `
+      <h3>We'd love your feedback</h3>
+      <p>EZ Returns would love your feedback. Post a review to our profile.</p>
+      <p><a href="https://g.page/r/CQN5tFnTwRJhEBE/review" style="color: #0f62fe;">Leave a review</a></p>
+    `
+      : "";
+
   return `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
       <h2>Return orders update</h2>
@@ -100,6 +109,7 @@ export const returnOrderStatusUpdateTemplate = ({ order, status }) => {
         <li><strong>Pickup Address:</strong> ${customer.pickupLocation?.address || "N/A"}</li>
       </ul>
       ${reviewBlock}
+      ${googleReviewBlock}
       <p>Thanks,<br/>Support Team</p>
     </div>
   `;
