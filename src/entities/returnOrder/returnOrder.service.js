@@ -1314,7 +1314,7 @@ export const adminGetPickupHistoryService = async ({
   limit = Number(limit);
 
   const filter = {
-    status: { $ne: "PENDING" } // ✅ everything except pending
+    status: { $ne: "PENDING" } // ✅ everything except pending and going 
   };
 
   // optional filter by status
