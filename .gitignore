@@ -13,6 +13,4 @@ temp_interactive_push.bat
 config.bat
 
 # local env files (secrets)
-.env
-.env.*
 !.env.example
